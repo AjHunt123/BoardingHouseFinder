@@ -10,8 +10,10 @@ import com.boardinghousefinder.mapper.ListingViewAssembler;
 import com.boardinghousefinder.model.Amenity;
 import com.boardinghousefinder.model.BoardingHouse;
 import com.boardinghousefinder.model.ListingStatus;
+import com.boardinghousefinder.model.ReservationStatus;
 import com.boardinghousefinder.model.Room;
 import com.boardinghousefinder.repository.ListingRepository;
+import com.boardinghousefinder.repository.ReservationRepository;
 import com.boardinghousefinder.service.ApprovedListingCache;
 import com.boardinghousefinder.service.LandlordListingService;
 import com.boardinghousefinder.service.ReferenceDataService;
@@ -33,6 +35,7 @@ public class LandlordListingServiceImpl implements LandlordListingService {
     private static final int MIN_PHOTOS_TO_SUBMIT = 3;
 
     private final ListingRepository listingRepository;
+    private final ReservationRepository reservationRepository;
     private final ReferenceDataService referenceData;
     private final ListingViewAssembler assembler;
     private final ApprovedListingCache cache;
@@ -122,6 +125,11 @@ public class LandlordListingServiceImpl implements LandlordListingService {
                 ? Math.min(room.getAvailableSlots(), request.totalSlots())
                 : request.availableSlots();
         requireSlotsInRange(available, request.totalSlots());
+        int approved = reservationRepository.countByRoomAndStatus(roomId, ReservationStatus.APPROVED);
+        if (available + approved > request.totalSlots()) {
+            throw new BadRequestException("availableSlots + approved reservations (" + approved
+                    + ") cannot be more than totalSlots (" + request.totalSlots() + ").");
+        }
         room.setRoomType(request.roomType());
         room.setLabel(request.label().trim());
         room.setMonthlyPrice(request.monthlyPrice());
@@ -135,6 +143,11 @@ public class LandlordListingServiceImpl implements LandlordListingService {
     public ListingResponse deleteRoom(String landlordUid, String listingId, String roomId) {
         BoardingHouse listing = loadEditable(landlordUid, listingId);
         Room room = findRoom(listing, roomId);
+        int active = reservationRepository.countByRoomAndStatus(roomId, ReservationStatus.PENDING)
+                + reservationRepository.countByRoomAndStatus(roomId, ReservationStatus.APPROVED);
+        if (active > 0) {
+            throw new ConflictException("This room has pending or approved reservations and cannot be deleted.");
+        }
         listing.getRooms().remove(room);
         listing.recalculateSummary();
         return touchAndSave(listing);

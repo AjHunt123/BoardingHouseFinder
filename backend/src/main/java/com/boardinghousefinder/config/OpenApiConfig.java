@@ -15,7 +15,7 @@ public class OpenApiConfig {
     @Bean
     public OpenAPI boardingHouseOpenApi() {
         return new OpenAPI()
-                .info(new Info().title("BoardingHouse Finder API").version("0.4.0"))
+                .info(new Info().title("BoardingHouse Finder API").version("0.5.0"))
                 .components(new Components().addSecuritySchemes("bearerAuth",
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
                 .addSecurityItem(new SecurityRequirement().addList("bearerAuth"));

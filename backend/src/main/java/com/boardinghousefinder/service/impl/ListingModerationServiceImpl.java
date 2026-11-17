@@ -6,16 +6,20 @@ import com.boardinghousefinder.exception.NotFoundException;
 import com.boardinghousefinder.mapper.ListingViewAssembler;
 import com.boardinghousefinder.model.BoardingHouse;
 import com.boardinghousefinder.model.ListingStatus;
+import com.boardinghousefinder.model.NotificationType;
 import com.boardinghousefinder.repository.ListingRepository;
 import com.boardinghousefinder.service.ApprovedListingCache;
 import com.boardinghousefinder.service.ListingModerationService;
+import com.boardinghousefinder.service.NotificationService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ListingModerationServiceImpl implements ListingModerationService {
@@ -23,6 +27,7 @@ public class ListingModerationServiceImpl implements ListingModerationService {
     private final ListingRepository listingRepository;
     private final ListingViewAssembler assembler;
     private final ApprovedListingCache cache;
+    private final NotificationService notificationService;
 
     @Override
     public List<ListingResponse> listByStatus(ListingStatus status) {
@@ -38,7 +43,9 @@ public class ListingModerationServiceImpl implements ListingModerationService {
         BoardingHouse listing = loadPending(listingId, "approved");
         listing.setStatus(ListingStatus.APPROVED);
         listing.setRejectionReason(null);
-        return save(listing);
+        ListingResponse response = save(listing);
+        tell(listing, "Listing approved", "Your listing \"" + listing.getName() + "\" is now visible to students.");
+        return response;
     }
 
     @Override
@@ -46,7 +53,19 @@ public class ListingModerationServiceImpl implements ListingModerationService {
         BoardingHouse listing = loadPending(listingId, "rejected");
         listing.setStatus(ListingStatus.REJECTED);
         listing.setRejectionReason(reason.trim());
-        return save(listing);
+        ListingResponse response = save(listing);
+        tell(listing, "Listing rejected", "Your listing \"" + listing.getName() + "\" was rejected. Reason: " + reason.trim());
+        return response;
+    }
+
+    /** Best effort: a failed notification must not undo the moderation decision. */
+    private void tell(BoardingHouse listing, String title, String message) {
+        try {
+            notificationService.send(listing.getLandlordId(), NotificationType.LISTING_APPROVAL_RESULT,
+                    title, message, listing.getId());
+        } catch (RuntimeException e) {
+            log.warn("Could not notify landlord about listing {}: {}", listing.getId(), e.getMessage());
+        }
     }
 
     private BoardingHouse loadPending(String listingId, String action) {
