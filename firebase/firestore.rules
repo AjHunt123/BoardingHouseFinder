@@ -1,0 +1,11 @@
+rules_version = '2';
+// The web and Android apps NEVER read or write Firestore directly. Only the Spring Boot
+// backend does, through the Admin SDK (which bypasses these rules). So every client request
+// is denied. Production mode in the Firebase console starts with the same behaviour.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
