@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -20,6 +21,7 @@ import java.time.Instant;
  */
 @Slf4j
 @Component
+@Order(2)
 @Profile("dev")
 @RequiredArgsConstructor
 public class DevAdminSeeder implements CommandLineRunner {

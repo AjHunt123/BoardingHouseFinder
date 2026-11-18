@@ -5,15 +5,19 @@ import com.boardinghousefinder.dto.ListingResponse;
 import com.boardinghousefinder.dto.RoomRequest;
 import com.boardinghousefinder.exception.BadRequestException;
 import com.boardinghousefinder.exception.ConflictException;
+import com.boardinghousefinder.exception.ForbiddenActionException;
 import com.boardinghousefinder.exception.NotFoundException;
 import com.boardinghousefinder.mapper.ListingViewAssembler;
 import com.boardinghousefinder.model.Amenity;
 import com.boardinghousefinder.model.BoardingHouse;
 import com.boardinghousefinder.model.ListingStatus;
 import com.boardinghousefinder.model.ReservationStatus;
+import com.boardinghousefinder.model.UserAccount;
+import com.boardinghousefinder.model.VerificationStatus;
 import com.boardinghousefinder.model.Room;
 import com.boardinghousefinder.repository.ListingRepository;
 import com.boardinghousefinder.repository.ReservationRepository;
+import com.boardinghousefinder.repository.UserRepository;
 import com.boardinghousefinder.service.ApprovedListingCache;
 import com.boardinghousefinder.service.LandlordListingService;
 import com.boardinghousefinder.service.ReferenceDataService;
@@ -36,6 +40,7 @@ public class LandlordListingServiceImpl implements LandlordListingService {
 
     private final ListingRepository listingRepository;
     private final ReservationRepository reservationRepository;
+    private final UserRepository userRepository;
     private final ReferenceDataService referenceData;
     private final ListingViewAssembler assembler;
     private final ApprovedListingCache cache;
@@ -75,6 +80,12 @@ public class LandlordListingServiceImpl implements LandlordListingService {
     @Override
     public ListingResponse submitForApproval(String landlordUid, String listingId) {
         BoardingHouse listing = loadOwned(landlordUid, listingId);
+        UserAccount landlord = userRepository.findById(landlordUid)
+                .orElseThrow(() -> new NotFoundException("No profile exists for this account."));
+        if (landlord.getLandlordVerificationStatus() != VerificationStatus.VERIFIED) {
+            throw new ForbiddenActionException(
+                    "Your landlord account must be verified by an administrator before you can submit a listing. See POST /api/landlord/verification.");
+        }
         if (listing.getStatus() != ListingStatus.DRAFT && listing.getStatus() != ListingStatus.REJECTED) {
             throw new ConflictException("Only draft or rejected listings can be submitted for approval.");
         }

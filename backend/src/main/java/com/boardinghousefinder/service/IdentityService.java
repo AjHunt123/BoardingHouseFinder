@@ -8,9 +8,20 @@ import java.util.Optional;
 public interface IdentityService {
 
     /** Creates a login account, gives it the role, and returns its uid. Throws ConflictException if the email is taken. */
-    String createUser(String email, String password, String displayName, Role role);
+    default String createUser(String email, String password, String displayName, Role role) {
+        return createUser(null, email, password, displayName, role);
+    }
+
+    /** Same, but with a fixed uid (used for demo accounts so their ids are predictable). uid may be null. */
+    String createUser(String uid, String email, String password, String displayName, Role role);
 
     Optional<String> findUidByEmail(String email);
 
     void deleteUser(String uid);
+
+    /** A disabled account cannot sign in again. */
+    void setDisabled(String uid, boolean disabled);
+
+    /** Invalidates the refresh tokens so the user cannot get new login tokens. */
+    void revokeTokens(String uid);
 }

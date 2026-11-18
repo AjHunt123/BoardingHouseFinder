@@ -72,10 +72,11 @@ public class ReviewServiceImpl implements ReviewService {
                     .createdAt(now)
                     .updatedAt(now)
                     .build();
-            int count = listing.getReviewCount();
-            double average = (listing.getAvgRating() * count + request.rating()) / (count + 1);
-            listing.setReviewCount(count + 1);
-            listing.setAvgRating(Math.round(average * 100.0) / 100.0);
+            int count = listing.getReviewCount() + 1;
+            int sum = listing.getRatingSum() + request.rating();
+            listing.setReviewCount(count);
+            listing.setRatingSum(sum);
+            listing.setAvgRating(Math.round((double) sum / count * 100.0) / 100.0);
             listing.setUpdatedAt(now);
             tx.saveListing(listing);
             tx.saveReview(review);

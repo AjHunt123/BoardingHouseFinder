@@ -13,4 +13,10 @@ public interface ListingModerationService {
     ListingResponse approve(String listingId);
 
     ListingResponse reject(String listingId, String reason);
+
+    /** APPROVED -> SUSPENDED: the listing disappears from search and nearby. */
+    ListingResponse suspend(String listingId, String reason);
+
+    /** SUSPENDED -> APPROVED. */
+    ListingResponse reinstate(String listingId);
 }

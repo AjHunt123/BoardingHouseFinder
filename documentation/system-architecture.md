@@ -47,3 +47,22 @@ Geofencing logic stays in its own `geofencing` package.
 - Services are split by who uses them (Interface Segregation): `LandlordListingService`, `ListingModerationService` (admin), `ListingQueryService` (students), `ReferenceDataService`, plus `RoutingService` for distance.
 - `geofencing/` holds the distance maths (`GeoMath`) and `NearbyListingService`, separate from other business logic. A listing with no free rooms is never returned by `/nearby`, so the Android app never notifies about it.
 - `RoutingService` has one implementation today (`StraightLineRoutingService`); an OpenRouteService version can be added without changing callers (Open/Closed).
+
+## Phase 4A: transactions and notifications
+- Business rules for reservations and reviews are written once, in services, against a `DataTransaction` interface (`repository/`). `FirestoreTransactionRunner` runs them as a real Firestore transaction. Services never see Firestore classes (Dependency Inversion), so the rules could be unit-tested with a fake.
+- Services are split by user (Interface Segregation): `StudentReservationService`, `LandlordReservationService`, `ReviewService`, `SavedListingService`, `LandlordStatsService`, `NotificationService`.
+- Notifications are stored under the user (`users/{uid}/notifications`). Reservation events create them inside the same transaction as the change; listing approval/rejection creates them best-effort afterwards.
+- Push notifications (Firebase Cloud Messaging) are an optional later addition; for now apps read `/api/notifications`.
+
+## Phase 4B: administration
+- **Landlord verification gate:** a landlord must be VERIFIED before a listing can be submitted for approval. Students therefore only see listings from verified landlords that an administrator also approved.
+- **Immediate suspension:** `BlockedAccounts` (in memory) is checked by the security filter on every request, so a suspended user's still-valid token is refused at once. The Firebase login is also disabled and its refresh tokens revoked. Rebuilt from the database on startup. Assumes one backend instance (several instances would need a shared store such as Redis).
+- **Moderation:** reports are closed with an action (dismiss, hide the review, suspend the listing). Hiding a review and updating the listing's rating happen in one transaction.
+- **Services by role (Interface Segregation):** `LandlordVerificationService` / `LandlordVerificationAdminService`, `AccountAdminService`, `ReviewModerationService`, `ReportService`, `AdminDashboardService`; `ListingModerationService` gained suspend/reinstate.
+- Administrators cannot be suspended or deactivated through the API, so the system cannot lock itself out.
+
+## Phase 5: demo data
+- `seed/DemoCatalog` holds the fictional data as plain definitions; `DemoDataService` turns it into accounts, listings, reservations, reviews, saved listings and notifications, computing room availability and ratings from the reservations and reviews so everything stays consistent. It writes through the same repositories the API uses.
+- `DemoDataStore` (a small interface with a Firestore implementation) covers the few raw writes and the clean-up needed by the seeder. Everything in `seed/`, the demo controllers and the store carry `@Profile("dev")`, so none of it exists in production.
+- Seeders run in order: reference data, then the DEMO administrator, then the demo data. A marker document makes restarts safe; reset deletes only demo-owned data.
+- Passwords: Firebase Authentication stores and hashes them (scrypt-based); the project never handles password hashes itself, so the original BCrypt requirement is met by Firebase's own hashing.

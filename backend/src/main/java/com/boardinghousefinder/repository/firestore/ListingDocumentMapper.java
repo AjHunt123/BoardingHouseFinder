@@ -43,6 +43,7 @@ final class ListingDocumentMapper {
         m.put("demo", h.isDemo());
         m.put("avgRating", h.getAvgRating());
         m.put("reviewCount", h.getReviewCount());
+        m.put("ratingSum", h.getRatingSum());
         m.put("minPrice", h.getMinPrice());
         m.put("totalAvailableSlots", h.getTotalAvailableSlots());
         m.put("createdAt", toTimestamp(h.getCreatedAt()));
@@ -79,6 +80,9 @@ final class ListingDocumentMapper {
             }
         }
         int radius = num(s.get("geofenceRadiusM")).intValue();
+        int reviewCount = num(s.get("reviewCount")).intValue();
+        int ratingSum = s.get("ratingSum") != null ? num(s.get("ratingSum")).intValue()
+                : (int) Math.round(num(s.get("avgRating")).doubleValue() * reviewCount);
         return BoardingHouse.builder()
                 .id(s.getId())
                 .landlordId(s.getString("landlordId"))
@@ -97,7 +101,8 @@ final class ListingDocumentMapper {
                 .geofenceRadiusM(radius == 0 ? 300 : radius)
                 .demo(Boolean.TRUE.equals(s.getBoolean("demo")))
                 .avgRating(num(s.get("avgRating")).doubleValue())
-                .reviewCount(num(s.get("reviewCount")).intValue())
+                .reviewCount(reviewCount)
+                .ratingSum(ratingSum)
                 .minPrice(s.get("minPrice") == null ? null : num(s.get("minPrice")).doubleValue())
                 .totalAvailableSlots(num(s.get("totalAvailableSlots")).intValue())
                 .createdAt(toInstant(s.getTimestamp("createdAt")))

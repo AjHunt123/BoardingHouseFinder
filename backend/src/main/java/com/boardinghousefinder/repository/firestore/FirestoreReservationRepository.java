@@ -8,6 +8,8 @@ import com.google.cloud.firestore.Firestore;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import com.google.cloud.firestore.Query;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -37,6 +39,19 @@ public class FirestoreReservationRepository implements ReservationRepository {
     @Override
     public int countByRoomAndStatus(String roomId, ReservationStatus status) {
         return (int) query("roomId", roomId).stream().filter(r -> r.getStatus() == status).count();
+    }
+
+    @Override
+    public List<Reservation> findRecent(int limit, ReservationStatus statusFilter) {
+        Query query = firestore.collection(ReservationDocumentMapper.COLLECTION);
+        if (statusFilter != null) {
+            query = query.whereEqualTo("status", statusFilter.name());
+        }
+        return FirestoreFutures.await(query.get()).getDocuments().stream()
+                .map(ReservationDocumentMapper::fromSnapshot)
+                .sorted(Comparator.comparing(Reservation::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(limit)
+                .toList();
     }
 
     private List<Reservation> query(String field, String value) {

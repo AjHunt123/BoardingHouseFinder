@@ -13,7 +13,7 @@
 
   <groupId>com.boardinghousefinder</groupId>
   <artifactId>backend</artifactId>
-  <version>0.5.0</version>
+  <version>0.7.0</version>
   <name>boardinghouse-finder-backend</name>
   <description>REST API shared by the React web app and the Kotlin Android app (Firestore + Firebase Auth)</description>
 

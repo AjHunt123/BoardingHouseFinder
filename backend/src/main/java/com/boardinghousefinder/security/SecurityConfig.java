@@ -31,6 +31,8 @@ import java.util.List;
 public class SecurityConfig {
 
     private final TokenVerifier tokenVerifier;
+    private final BlockedAccounts blockedAccounts;
+    private final JsonErrorWriter jsonErrorWriter;
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
 
@@ -53,7 +55,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/dev/**").permitAll() // exists only in the dev profile
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .anyRequest().authenticated())
-                .addFilterBefore(new FirebaseTokenAuthenticationFilter(tokenVerifier),
+                .addFilterBefore(new FirebaseTokenAuthenticationFilter(tokenVerifier, blockedAccounts, jsonErrorWriter),
                         UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

@@ -38,6 +38,8 @@ public class BoardingHouse {
     private boolean demo;
     private double avgRating;
     private int reviewCount;
+    /** Sum of all visible ratings, so the average can be recomputed exactly when a review is hidden or restored. */
+    private int ratingSum;
     /** Lowest room price; kept up to date by recalculateSummary(). */
     private Double minPrice;
     private int totalAvailableSlots;

@@ -21,6 +21,8 @@ public class UserAccount {
     private String contactNumber;
     private Role role;
     private AccountStatus accountStatus;
+    /** Why the account was suspended or deactivated (shown to administrators). */
+    private String statusNote;
     /** Only used for landlords; null for students and administrators. */
     private VerificationStatus landlordVerificationStatus;
     private Instant createdAt;

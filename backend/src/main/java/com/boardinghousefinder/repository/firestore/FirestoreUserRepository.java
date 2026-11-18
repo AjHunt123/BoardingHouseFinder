@@ -5,6 +5,7 @@ import com.boardinghousefinder.model.Role;
 import com.boardinghousefinder.model.UserAccount;
 import com.boardinghousefinder.model.VerificationStatus;
 import com.boardinghousefinder.repository.UserRepository;
+import java.util.List;
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
@@ -50,6 +51,19 @@ public class FirestoreUserRepository implements UserRepository {
         }
     }
 
+    @Override
+    public List<UserAccount> findAll(int limit) {
+        return FirestoreFutures.await(firestore.collection(COLLECTION).limit(limit).get())
+                .getDocuments().stream().map(this::fromSnapshot).toList();
+    }
+
+    @Override
+    public List<UserAccount> findByAccountStatuses(List<AccountStatus> statuses) {
+        return FirestoreFutures.await(firestore.collection(COLLECTION)
+                        .whereIn("accountStatus", statuses.stream().map(Enum::name).toList()).get())
+                .getDocuments().stream().map(this::fromSnapshot).toList();
+    }
+
     private Map<String, Object> toMap(UserAccount u) {
         Map<String, Object> map = new HashMap<>();
         map.put("email", u.getEmail());
@@ -57,6 +71,7 @@ public class FirestoreUserRepository implements UserRepository {
         map.put("contactNumber", u.getContactNumber());
         map.put("role", u.getRole().name());
         map.put("accountStatus", u.getAccountStatus().name());
+        map.put("statusNote", u.getStatusNote());
         map.put("landlordVerificationStatus",
                 u.getLandlordVerificationStatus() == null ? null : u.getLandlordVerificationStatus().name());
         map.put("createdAt", toTimestamp(u.getCreatedAt()));
@@ -73,6 +88,7 @@ public class FirestoreUserRepository implements UserRepository {
                 .contactNumber(s.getString("contactNumber"))
                 .role(Role.valueOf(s.getString("role")))
                 .accountStatus(AccountStatus.valueOf(s.getString("accountStatus")))
+                .statusNote(s.getString("statusNote"))
                 .landlordVerificationStatus(verification == null ? null : VerificationStatus.valueOf(verification))
                 .createdAt(toInstant(s.getTimestamp("createdAt")))
                 .updatedAt(toInstant(s.getTimestamp("updatedAt")))

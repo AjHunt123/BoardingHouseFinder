@@ -58,6 +58,36 @@ public class ListingModerationServiceImpl implements ListingModerationService {
         return response;
     }
 
+    @Override
+    public ListingResponse suspend(String listingId, String reason) {
+        BoardingHouse listing = find(listingId);
+        if (listing.getStatus() != ListingStatus.APPROVED) {
+            throw new ConflictException("Only approved listings can be suspended.");
+        }
+        listing.setStatus(ListingStatus.SUSPENDED);
+        listing.setRejectionReason(reason.trim());
+        ListingResponse response = save(listing);
+        tell(listing, "Listing suspended", "Your listing \"" + listing.getName() + "\" was suspended. Reason: " + reason.trim());
+        return response;
+    }
+
+    @Override
+    public ListingResponse reinstate(String listingId) {
+        BoardingHouse listing = find(listingId);
+        if (listing.getStatus() != ListingStatus.SUSPENDED) {
+            throw new ConflictException("Only suspended listings can be reinstated.");
+        }
+        listing.setStatus(ListingStatus.APPROVED);
+        listing.setRejectionReason(null);
+        ListingResponse response = save(listing);
+        tell(listing, "Listing reinstated", "Your listing \"" + listing.getName() + "\" is visible to students again.");
+        return response;
+    }
+
+    private BoardingHouse find(String listingId) {
+        return listingRepository.findById(listingId).orElseThrow(() -> new NotFoundException("Listing not found."));
+    }
+
     /** Best effort: a failed notification must not undo the moderation decision. */
     private void tell(BoardingHouse listing, String title, String message) {
         try {

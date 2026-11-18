@@ -16,4 +16,7 @@ public interface ReservationRepository {
     List<Reservation> findByLandlordId(String landlordId);
 
     int countByRoomAndStatus(String roomId, ReservationStatus status);
+
+    /** Newest first. statusFilter may be null. */
+    List<Reservation> findRecent(int limit, ReservationStatus statusFilter);
 }

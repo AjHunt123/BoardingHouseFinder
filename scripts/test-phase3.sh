@@ -48,6 +48,16 @@ for t in "$TL_A" "$TL_B" "$TS" "$TADM"; do
 done
 LA="Authorization: Bearer $TL_A"; LB="Authorization: Bearer $TL_B"; ST="Authorization: Bearer $TS"; AD="Authorization: Bearer $TADM"
 
+# A landlord must be VERIFIED before submitting listings: send documents, then the admin verifies.
+verify_landlord() { # $1 = landlord token
+  status "$BASE/api/users/me" -H "Authorization: Bearer $1" >/dev/null
+  local uid; uid=$(grep -o '"uid":"[^"]*"' "$BODY" | head -1 | cut -d'"' -f4)
+  status -X POST "$BASE/api/landlord/verification" -H "$JSON" -H "Authorization: Bearer $1" \
+    -d '{"idDocumentUrl":"https://example.com/id.jpg","ownershipDocumentUrl":"https://example.com/title.jpg"}' >/dev/null
+  status -X POST "$BASE/api/admin/landlords/$uid/verify" -H "$AD" >/dev/null
+}
+verify_landlord "$TL_A"
+
 echo; echo "== Reference data =="
 check "Student can list amenities"            200 "$(status "$BASE/api/amenities" -H "$ST")"
 check "Amenities include wifi"                yes "$(has '"id":"wifi"')"

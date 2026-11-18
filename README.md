@@ -4,8 +4,8 @@ Academic project: students find and reserve boarding houses near their campus; l
 listings; administrators verify and moderate. One Spring Boot REST API and one Firebase project
 (Firestore + Authentication) serve **both** a React web app and a native Kotlin Android app.
 
-> Status: **Phase 3 - listings, rooms, approval, search filters and the nearby lookup.** Reservations,
-> reviews, admin tools, web, Android and geofencing come in later phases.
+> Status: **Phase 5 - demo data.** The backend API is complete and starts with a full demonstration data
+> set (17 accounts, 10 listings, reservations, reviews). Web, Android and geofencing come next.
 
 ## Everything here is free
 
@@ -26,7 +26,7 @@ listings; administrators verify and moderate. One Spring Boot REST API and one F
 ```
 .devcontainer/  Codespaces setup (Java 21, Maven, Node)
 backend/        Spring Boot REST API
-scripts/        test scripts (test-phase2.sh, test-phase3.sh)
+scripts/        test scripts (test-phase2.sh ... test-phase5.sh)
 web/            React app                         (Phase 6)
 mobile/         Kotlin Android app                (Phase 7)
 firebase/       Firestore security rules (deny all client access)
@@ -49,25 +49,46 @@ Quick alternative for one terminal session: `export FIREBASE_WEB_API_KEY="your-k
 2. Expect the log line `DEMO administrator ready: admin@boardinghouse.com`.
 3. Health check: open the forwarded port 8080 address + `/api/health/firestore` (expects `"status":"UP"`).
 
-## Test Phase 2 and Phase 3
+## Run the tests
 
 Keep the backend running, open a **second terminal**, go to the repo root, and run:
 
 ```
-bash scripts/test-phase2.sh     # login and roles:  expect  RESULT: 27 passed, 0 failed
-bash scripts/test-phase3.sh     # listings, search, nearby:  expect  RESULT: 82 passed, 0 failed
+bash scripts/test-phase2.sh      # login and roles:          expect  RESULT: 27 passed, 0 failed
+bash scripts/test-phase3.sh      # listings, search, nearby: expect  RESULT: 82 passed, 0 failed
+bash scripts/test-phase4a.sh     # reservations, reviews...: expect  RESULT: 101 passed, 0 failed
+bash scripts/test-phase4b.sh     # admin tools:            expect  RESULT: 139 passed, 0 failed
+bash scripts/test-phase5.sh     # demo data + reset:     expect  RESULT: 153 passed, 0 failed
 ```
-
-On the first start of Phase 3 the backend log shows `Seeded 16 amenities` and `Seeded 2 campuses`.
 
 Try it by hand in Swagger (port 8080 address + `/swagger-ui.html`): `POST /api/dev/login`, copy the
 `idToken`, click **Authorize**, paste it, then try the endpoints. Campus coordinates are approximate map
 points: check them on openstreetmap.org and fix them with `PUT /api/admin/campuses/{id}` if needed.
 
-## Demo accounts (DEMO ONLY - never use in production)
+## DEMO ACCOUNTS (development only)
 
-| Email | Password | Role |
+> **These are DEMO ACCOUNTS for development and academic demonstrations. NEVER use them in production.**
+> All of them use the password **`Demo123!`**. They are created automatically when the backend starts in the
+> `dev` profile (the default here) and are not created at all in production. Passwords are stored by
+> Firebase Authentication, which hashes them itself; no plain-text password is stored anywhere.
+
+| Role | Email | Notes |
 |---|---|---|
-| admin@boardinghouse.com | Demo123! | ADMIN |
+| ADMIN | admin@boardinghouse.com | Full administrator |
+| ADMIN | admin2@boardinghouse.com | Second administrator |
+| LANDLORD | landlord1@gmail.com | Verified. Owns Sunrise Boarding House and Banilad Scholars' Lodge; has a pending request and a cancelled one |
+| LANDLORD | landlord2@gmail.com | Verified. Owns Cuenco Study Nook (fully booked) and Kasambagan Budget Rooms |
+| LANDLORD | landlord3@gmail.com | Verified. Owns Sanciangko Student Dorm and a listing waiting for admin approval |
+| LANDLORD | landlord4@gmail.com | Verified. Owns Briones Budget Bedspace and Mandaue Centro Residences |
+| LANDLORD | landlord5@gmail.com | **Verification pending** (try the admin queue). Has 2 draft listings |
+| STUDENT | student1@gmail.com ... student10@gmail.com | Maria Santos, Juan Dela Cruz, Ana Reyes, Carlo Mendoza, Bea Villanueva, Paolo Garcia, Liza Ramos, Miguel Torres, Katrina Lim, Nico Fernandez. Between them: approved, pending, declined, cancelled and completed reservations, reviews, saved listings and notifications |
 
-More demo accounts are added in Phase 5.
+Details of the demo listings and what each account demonstrates: `documentation/demo-data.md`.
+
+### Demo login selector (web) and Android
+- `GET /api/dev/demo-accounts` (dev only, no login needed) returns the list above with labels. The web login page (Phase 6) fills its dropdown from it: choosing an account only fills in the email and password fields; the user still clicks Login. The endpoint does not exist in production.
+- Android: use the same emails and `Demo123!`. Emulator talks to a backend running on your own computer at `http://10.0.2.2:8080`; to reach the Codespaces backend use its forwarded `https://...-8080.app.github.dev` address (set the port to Public).
+
+### Restart and reset
+- Restarting the backend never creates duplicates: a marker document records that the demo data exists.
+- To put the demo data back to its starting state before a demonstration, log in as an administrator and call `POST /api/admin/dev/reset-demo` (Swagger: Authorize with an admin token, then run it; takes about a minute). It removes only the demo data, never other data.

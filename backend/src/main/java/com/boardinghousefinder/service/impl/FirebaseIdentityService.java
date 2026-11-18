@@ -27,15 +27,20 @@ public class FirebaseIdentityService implements IdentityService {
     }
 
     @Override
-    public String createUser(String email, String password, String displayName, Role role) {
+    public String createUser(String uid, String email, String password, String displayName, Role role) {
+        UserRecord.CreateRequest request = new UserRecord.CreateRequest()
+                .setEmail(email)
+                .setPassword(password)
+                .setDisplayName(displayName);
+        if (uid != null) {
+            request.setUid(uid);
+        }
         UserRecord record;
         try {
-            record = auth().createUser(new UserRecord.CreateRequest()
-                    .setEmail(email)
-                    .setPassword(password)
-                    .setDisplayName(displayName));
+            record = auth().createUser(request);
         } catch (FirebaseAuthException e) {
-            if (e.getAuthErrorCode() == AuthErrorCode.EMAIL_ALREADY_EXISTS) {
+            if (e.getAuthErrorCode() == AuthErrorCode.EMAIL_ALREADY_EXISTS
+                    || e.getAuthErrorCode() == AuthErrorCode.UID_ALREADY_EXISTS) {
                 throw new ConflictException("An account with this email already exists.");
             }
             throw new IllegalStateException("Could not create the login account.", e);
@@ -60,6 +65,24 @@ public class FirebaseIdentityService implements IdentityService {
                 return Optional.empty();
             }
             throw new IllegalStateException("Could not look up the account.", e);
+        }
+    }
+
+    @Override
+    public void setDisabled(String uid, boolean disabled) {
+        try {
+            auth().updateUser(new UserRecord.UpdateRequest(uid).setDisabled(disabled));
+        } catch (FirebaseAuthException e) {
+            throw new IllegalStateException("Could not change the login account status.", e);
+        }
+    }
+
+    @Override
+    public void revokeTokens(String uid) {
+        try {
+            auth().revokeRefreshTokens(uid);
+        } catch (FirebaseAuthException e) {
+            throw new IllegalStateException("Could not revoke the login tokens.", e);
         }
     }
 

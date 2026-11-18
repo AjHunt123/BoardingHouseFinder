@@ -38,6 +38,17 @@ public class AdminListingController {
         return moderationService.approve(id);
     }
 
+    /** Takes an approved listing offline. Body: {"reason": "..."}. */
+    @PostMapping(value = "/{id}/suspend", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ListingResponse suspend(@PathVariable String id, @Valid @RequestBody RejectRequest request) {
+        return moderationService.suspend(id, request.reason());
+    }
+
+    @PostMapping("/{id}/reinstate")
+    public ListingResponse reinstate(@PathVariable String id) {
+        return moderationService.reinstate(id);
+    }
+
     @PostMapping(value = "/{id}/reject", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ListingResponse reject(@PathVariable String id, @Valid @RequestBody RejectRequest request) {
         return moderationService.reject(id, request.reason());
