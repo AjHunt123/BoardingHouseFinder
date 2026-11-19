@@ -17,6 +17,9 @@ public interface IdentityService {
 
     Optional<String> findUidByEmail(String email);
 
+    /** Makes sure the account carries the given role claim (idempotent; fixes accounts created by hand). */
+    void ensureRole(String uid, Role role);
+
     void deleteUser(String uid);
 
     /** A disabled account cannot sign in again. */

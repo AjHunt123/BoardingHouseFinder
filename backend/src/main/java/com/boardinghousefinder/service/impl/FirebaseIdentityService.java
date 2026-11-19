@@ -57,6 +57,15 @@ public class FirebaseIdentityService implements IdentityService {
     }
 
     @Override
+    public void ensureRole(String uid, Role role) {
+        try {
+            auth().setCustomUserClaims(uid, Map.of("role", role.name()));
+        } catch (FirebaseAuthException e) {
+            throw new IllegalStateException("Could not assign the role.", e);
+        }
+    }
+
+    @Override
     public Optional<String> findUidByEmail(String email) {
         try {
             return Optional.of(auth().getUserByEmail(email).getUid());

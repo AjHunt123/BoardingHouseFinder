@@ -108,6 +108,7 @@ public class DemoDataService {
             String id = identityService.findUidByEmail(account.email()).orElseGet(() ->
                     identityService.createUser(account.uid(), account.email(), DemoAccounts.PASSWORD,
                             account.fullName(), account.role()));
+            identityService.ensureRole(id, account.role());
             uid.put(account.key(), id);
             userRepository.save(UserAccount.builder()
                     .uid(id).email(account.email()).fullName(account.fullName()).contactNumber(account.contactNumber())

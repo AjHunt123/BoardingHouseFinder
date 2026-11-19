@@ -38,6 +38,7 @@ public class DevAdminSeeder implements CommandLineRunner {
             String uid = identityService.findUidByEmail(ADMIN_EMAIL)
                     .orElseGet(() -> identityService.createUser(
                             ADMIN_EMAIL, DEMO_PASSWORD, "System Administrator (DEMO)", Role.ADMIN));
+            identityService.ensureRole(uid, Role.ADMIN);
             if (userRepository.findById(uid).isEmpty()) {
                 Instant now = Instant.now();
                 userRepository.save(UserAccount.builder()
