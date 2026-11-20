@@ -15,5 +15,7 @@ mobile/**/google-services.json
 # SECRETS - never commit
 .env
 *.env
+.env.local
+.env.*.local
 *serviceAccount*.json
 *firebase-adminsdk*.json

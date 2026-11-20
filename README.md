@@ -4,8 +4,9 @@ Academic project: students find and reserve boarding houses near their campus; l
 listings; administrators verify and moderate. One Spring Boot REST API and one Firebase project
 (Firestore + Authentication) serve **both** a React web app and a native Kotlin Android app.
 
-> Status: **Phase 5 - demo data.** The backend API is complete and starts with a full demonstration data
-> set (17 accounts, 10 listings, reservations, reviews). Web, Android and geofencing come next.
+> Status: **Phase 6, step 2 - student web pages.** Students can search and filter, see listings on an
+> OpenStreetMap map, open details, reserve, cancel, review, save, compare and report. Landlord and admin
+> web pages, Android and geofencing come next.
 
 ## Everything here is free
 
@@ -27,7 +28,7 @@ listings; administrators verify and moderate. One Spring Boot REST API and one F
 .devcontainer/  Codespaces setup (Java 21, Maven, Node)
 backend/        Spring Boot REST API
 scripts/        test scripts (test-phase2.sh ... test-phase5.sh)
-web/            React app                         (Phase 6)
+web/            React web app (see web/README.md)  <- Phase 6
 mobile/         Kotlin Android app                (Phase 7)
 firebase/       Firestore security rules (deny all client access)
 documentation/  architecture, data model, API docs
@@ -92,3 +93,8 @@ Details of the demo listings and what each account demonstrates: `documentation/
 ### Restart and reset
 - Restarting the backend never creates duplicates: a marker document records that the demo data exists.
 - To put the demo data back to its starting state before a demonstration, log in as an administrator and call `POST /api/admin/dev/reset-demo` (Swagger: Authorize with an admin token, then run it; takes about a minute). It removes only the demo data, never other data.
+
+## Run the web app (Phase 6)
+See `web/README.md`. In short: start the backend in one terminal, then in another run
+`cd web && echo 'VITE_FIREBASE_API_KEY=your-web-api-key' > .env.local && npm install && npm run dev`
+and open port 5173 from the **Ports** tab.

@@ -66,3 +66,15 @@ Geofencing logic stays in its own `geofencing` package.
 - `DemoDataStore` (a small interface with a Firestore implementation) covers the few raw writes and the clean-up needed by the seeder. Everything in `seed/`, the demo controllers and the store carry `@Profile("dev")`, so none of it exists in production.
 - Seeders run in order: reference data, then the DEMO administrator, then the demo data. A marker document makes restarts safe; reset deletes only demo-owned data.
 - Passwords: Firebase Authentication stores and hashes them (scrypt-based); the project never handles password hashes itself, so the original BCrypt requirement is met by Firebase's own hashing.
+
+## Phase 6: web app
+- React + TypeScript + Vite in `web/`, developed in Codespaces. Users sign in with the Firebase SDK; the app then sends the Firebase ID token with every API call (`services/api.ts`). The role shown in menus comes from `/api/users/me`; the backend still enforces permissions itself.
+- The browser only talks to the Spring Boot API (never to Firestore). In development Vite forwards `/api` to port 8080, so no CORS or backend address is needed.
+- The demo account selector is filled from `GET /api/dev/demo-accounts`. In production that endpoint does not exist, so the selector disappears automatically. Choosing an account only fills the form; the user still clicks Log in.
+- Route guards (`RequireAuth`, `RequireRole`) send visitors to the right page; they are a convenience, not a security measure.
+
+### Student web pages (Phase 6 step 2)
+- Search state is kept in the URL (`utils/filters.ts`), so the browser Back button and shared links work. The default campus (UC Banilad) is always sent so results include distance and travel time.
+- The map (`components/ListingsMap.tsx`) uses Leaflet with OpenStreetMap tiles. The detail page draws the listing's geofence radius to explain the Android nearby alert; the actual geofence detection stays in the Android app.
+- Saving is optimistic (the heart changes at once and is undone if the API refuses). The compare selection (max 3) is kept in the browser's localStorage; the comparison itself comes from `GET /api/compare`.
+- Page tests use a small fake backend (`test/fakeServer.ts`) at the fetch level, so the real API client code is exercised.
