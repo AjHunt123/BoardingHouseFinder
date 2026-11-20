@@ -36,3 +36,7 @@ export function roomTypeLabel(type: string): string {
   const text = type.toLowerCase();
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+export function roleLabelOf(role: string): string {
+  return role.charAt(0) + role.slice(1).toLowerCase();
+}

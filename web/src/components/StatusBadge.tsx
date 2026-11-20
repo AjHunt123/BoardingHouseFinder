@@ -4,6 +4,16 @@ const TONES: Record<string, string> = {
   COMPLETED: 'badge-blue',
   DECLINED: 'badge-red',
   CANCELLED: 'badge-grey',
+  DRAFT: 'badge-grey',
+  REJECTED: 'badge-red',
+  SUSPENDED: 'badge-red',
+  ARCHIVED: 'badge-grey',
+  VERIFIED: 'badge-green',
+  OPEN: 'badge-amber',
+  RESOLVED: 'badge-green',
+  DISMISSED: 'badge-grey',
+  ACTIVE: 'badge-green',
+  DEACTIVATED: 'badge-grey',
 };
 
 export function StatusBadge({ status }: { status: string }) {

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { CountTable } from '../components/CountTable';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { InfoBanner } from '../components/InfoBanner';
@@ -23,7 +24,17 @@ export function AdminHome() {
         <>
           {dashboard.data.pendingLandlordVerifications > 0 && (
             <InfoBanner tone="warning">
-              {dashboard.data.pendingLandlordVerifications} landlord verification request(s) are waiting for review.
+              {dashboard.data.pendingLandlordVerifications} landlord verification request(s) are waiting for review. <Link to="/admin/landlords">Review now</Link>
+            </InfoBanner>
+          )}
+          {(dashboard.data.listingsByStatus.PENDING ?? 0) > 0 && (
+            <InfoBanner tone="warning">
+              {dashboard.data.listingsByStatus.PENDING} listing(s) are waiting for approval. <Link to="/admin/listings">Review now</Link>
+            </InfoBanner>
+          )}
+          {(dashboard.data.reportsByStatus.OPEN ?? 0) > 0 && (
+            <InfoBanner tone="warning">
+              {dashboard.data.reportsByStatus.OPEN} open report(s). <Link to="/admin/reports">Review now</Link>
             </InfoBanner>
           )}
           <div className="stat-grid">

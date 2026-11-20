@@ -22,6 +22,8 @@ export interface AuthState {
   register: (request: RegisterRequest) => Promise<UserProfile>;
   logout: () => Promise<void>;
   clearError: () => void;
+  /** Reloads the profile (for example after the verification status changed). */
+  refreshProfile: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);
@@ -84,6 +86,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [login],
   );
 
+  const refreshProfile = useCallback(async () => {
+    try {
+      setUser(await fetchMyProfile());
+    } catch {
+      /* keep the old profile; the next request will show the real problem */
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     await signOutUser();
     setUser(null);
@@ -92,8 +102,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearError = useCallback(() => setError(null), []);
 
   const value = useMemo<AuthState>(
-    () => ({ user, loading, error, login, register, logout, clearError }),
-    [user, loading, error, login, register, logout, clearError],
+    () => ({ user, loading, error, login, register, logout, clearError, refreshProfile }),
+    [user, loading, error, login, register, logout, clearError, refreshProfile],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

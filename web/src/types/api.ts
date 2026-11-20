@@ -137,7 +137,7 @@ export interface ListingDetail {
   latitude: number;
   longitude: number;
   houseRules?: string;
-  status: string;
+  status: ListingStatus;
   rejectionReason?: string;
   photos: string[];
   amenities: Amenity[];
@@ -173,6 +173,44 @@ export interface Reservation {
   decisionNote?: string;
   decidedAt?: string;
   createdAt?: string;
+  /** Only in the landlord's view. The contact number is only there once the request is approved. */
+  studentName?: string;
+  studentContactNumber?: string;
+}
+
+export type ListingStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED' | 'ARCHIVED';
+
+/** Body for creating or fully replacing a listing (the landlord form). */
+export interface ListingFormBody {
+  name: string;
+  description?: string;
+  addressLine: string;
+  city: string;
+  latitude: number;
+  longitude: number;
+  houseRules?: string;
+  amenityIds: string[];
+  photoUrls: string[];
+  geofenceRadiusM: number;
+}
+
+export interface RoomBody {
+  roomType: RoomType;
+  label: string;
+  monthlyPrice: number;
+  totalSlots: number;
+  availableSlots?: number;
+}
+
+export interface VerificationRecord {
+  id: string;
+  status: VerificationStatus;
+  idDocumentUrl: string;
+  ownershipDocumentUrl?: string;
+  notes?: string;
+  remarks?: string;
+  reviewedAt?: string;
+  createdAt?: string;
 }
 
 export interface ReservationRequestBody {
@@ -187,4 +225,39 @@ export interface ReportRequestBody {
   targetId: string;
   reason: string;
   details?: string;
+}
+
+export interface AdminUser {
+  uid: string;
+  email: string;
+  fullName: string;
+  contactNumber?: string;
+  role: Role;
+  accountStatus: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
+  statusNote?: string;
+  landlordVerificationStatus?: VerificationStatus;
+  createdAt?: string;
+}
+
+/** A landlord verification request as the administrator sees it. */
+export interface AdminVerification extends VerificationRecord {
+  landlordId: string;
+  landlordName: string;
+  landlordEmail: string;
+}
+
+export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
+export type ReportAction = 'DISMISS' | 'HIDE_REVIEW' | 'SUSPEND_LISTING';
+
+export interface ReportItem {
+  id: string;
+  reporterName?: string;
+  targetType: 'LISTING' | 'REVIEW';
+  targetId: string;
+  targetLabel?: string;
+  reason: string;
+  details?: string;
+  status: ReportStatus;
+  resolutionNote?: string;
+  createdAt?: string;
 }

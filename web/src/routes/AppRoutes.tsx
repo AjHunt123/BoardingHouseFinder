@@ -3,8 +3,17 @@ import { useAuth } from '../hooks/useAuth';
 import { AppLayout } from '../layouts/AppLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { AdminHome } from '../pages/AdminHome';
+import { AdminLandlordsPage } from '../pages/admin/AdminLandlordsPage';
+import { AdminListingsPage } from '../pages/admin/AdminListingsPage';
+import { AdminReportsPage } from '../pages/admin/AdminReportsPage';
+import { AdminReservationsPage } from '../pages/admin/AdminReservationsPage';
+import { AdminUsersPage } from '../pages/admin/AdminUsersPage';
 import { ComparePage } from '../pages/ComparePage';
 import { LandlordHome } from '../pages/LandlordHome';
+import { LandlordReservationsPage } from '../pages/landlord/LandlordReservationsPage';
+import { ListingFormPage } from '../pages/landlord/ListingFormPage';
+import { MyListingsPage } from '../pages/landlord/MyListingsPage';
+import { VerificationPage } from '../pages/landlord/VerificationPage';
 import { ListingDetailPage } from '../pages/ListingDetailPage';
 import { LoginPage } from '../pages/LoginPage';
 import { MyReservationsPage } from '../pages/MyReservationsPage';
@@ -40,7 +49,17 @@ export function AppRoutes() {
           <Route path="/student/saved" element={<RequireRole role="STUDENT"><SavedPage /></RequireRole>} />
           <Route path="/student/compare" element={<RequireRole role="STUDENT"><ComparePage /></RequireRole>} />
           <Route path="/landlord" element={<RequireRole role="LANDLORD"><LandlordHome /></RequireRole>} />
+          <Route path="/landlord/listings" element={<RequireRole role="LANDLORD"><MyListingsPage /></RequireRole>} />
+          <Route path="/landlord/listings/new" element={<RequireRole role="LANDLORD"><ListingFormPage /></RequireRole>} />
+          <Route path="/landlord/listings/:id" element={<RequireRole role="LANDLORD"><ListingFormPage /></RequireRole>} />
+          <Route path="/landlord/reservations" element={<RequireRole role="LANDLORD"><LandlordReservationsPage /></RequireRole>} />
+          <Route path="/landlord/verification" element={<RequireRole role="LANDLORD"><VerificationPage /></RequireRole>} />
           <Route path="/admin" element={<RequireRole role="ADMIN"><AdminHome /></RequireRole>} />
+          <Route path="/admin/listings" element={<RequireRole role="ADMIN"><AdminListingsPage /></RequireRole>} />
+          <Route path="/admin/landlords" element={<RequireRole role="ADMIN"><AdminLandlordsPage /></RequireRole>} />
+          <Route path="/admin/reports" element={<RequireRole role="ADMIN"><AdminReportsPage /></RequireRole>} />
+          <Route path="/admin/users" element={<RequireRole role="ADMIN"><AdminUsersPage /></RequireRole>} />
+          <Route path="/admin/reservations" element={<RequireRole role="ADMIN"><AdminReservationsPage /></RequireRole>} />
         </Route>
       </Route>
 

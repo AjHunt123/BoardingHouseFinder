@@ -28,7 +28,24 @@ export function navFor(role: Role): NavItem[] {
       notifications,
     ];
   }
-  return [{ to: homePathFor(role), label: 'Home' }, notifications];
+  if (role === 'LANDLORD') {
+    return [
+      { to: '/landlord', label: 'Dashboard' },
+      { to: '/landlord/listings', label: 'My listings' },
+      { to: '/landlord/reservations', label: 'Requests' },
+      { to: '/landlord/verification', label: 'Verification' },
+      notifications,
+    ];
+  }
+  return [
+    { to: '/admin', label: 'Dashboard' },
+    { to: '/admin/listings', label: 'Listings' },
+    { to: '/admin/landlords', label: 'Landlords' },
+    { to: '/admin/reports', label: 'Reports' },
+    { to: '/admin/users', label: 'Users' },
+    { to: '/admin/reservations', label: 'Reservations' },
+    notifications,
+  ];
 }
 
 export function roleLabel(role: Role): string {

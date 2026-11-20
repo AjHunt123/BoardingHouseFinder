@@ -63,3 +63,27 @@ export const reservations: Reservation[] = [
   { id: 'res-2', boardingHouseId: 'demo-house-02', boardingHouseName: "Banilad Scholars' Lodge (Demo)", roomId: 'r-x', roomLabel: 'Aircon single room', monthlyPrice: 5200, status: 'DECLINED', decisionNote: 'Reserved for returning tenants.', createdAt: '2026-10-01T00:00:00Z' },
   { id: 'res-3', boardingHouseId: 'demo-house-04', boardingHouseName: 'Kasambagan Budget Rooms (Demo)', roomId: 'r-y', roomLabel: 'Single room', monthlyPrice: 2600, status: 'PENDING', createdAt: '2026-11-10T00:00:00Z' },
 ];
+
+export const landlordRoom = { id: 'room-1', roomType: 'SINGLE' as const, label: 'Single room with fan', monthlyPrice: 3500, totalSlots: 3, availableSlots: 2 };
+
+export function landlordListing(overrides: Partial<ListingDetail> = {}): ListingDetail {
+  return {
+    id: 'l-1',
+    name: 'My Draft House',
+    addressLine: '1 Test St',
+    city: 'Cebu City',
+    latitude: 10.34,
+    longitude: 123.91,
+    status: 'DRAFT',
+    photos: ['https://x.test/1.jpg', 'https://x.test/2.jpg', 'https://x.test/3.jpg'],
+    amenities: [],
+    geofenceRadiusM: 300,
+    avgRating: 0,
+    reviewCount: 0,
+    totalAvailableSlots: 2,
+    rooms: [landlordRoom],
+    campusDistances: [],
+    demo: false,
+    ...overrides,
+  };
+}

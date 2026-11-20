@@ -16,6 +16,7 @@ export function makeAuth(user: UserProfile | null, overrides: Partial<AuthState>
     register: vi.fn().mockResolvedValue(user),
     logout: vi.fn().mockResolvedValue(undefined),
     clearError: vi.fn(),
+    refreshProfile: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
 }
