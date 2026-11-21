@@ -117,6 +117,17 @@ class ListingFormViewModel : ViewModel() {
     fun edit(block: (FormState) -> FormState) = _state.update(block)
 
     fun toggleAmenity(id: String) = _state.update { it.copy(amenityIds = if (id in it.amenityIds) it.amenityIds - id else it.amenityIds + id) }
+    /** Adds a photo by its https link (no gallery needed). */
+    fun addPhotoLink(link: String) {
+        val url = link.trim()
+        when {
+            !url.startsWith("https://") || url.contains(' ') -> _state.update { it.copy(error = "The link must start with https:// and have no spaces.", message = null) }
+            _state.value.photos.size >= 10 -> _state.update { it.copy(error = "A listing can have at most 10 photos.", message = null) }
+            url in _state.value.photos -> _state.update { it.copy(error = "That photo is already added.", message = null) }
+            else -> _state.update { it.copy(photos = it.photos + url, error = null) }
+        }
+    }
+
     fun removePhoto(index: Int) = _state.update { it.copy(photos = it.photos.filterIndexed { i, _ -> i != index }) }
     fun addRoom() = _state.update { it.copy(rooms = it.rooms + RoomForm(nextKey++)) }
     fun updateRoom(key: Int, block: (RoomForm) -> RoomForm) = _state.update { s -> s.copy(rooms = s.rooms.map { if (it.key == key) block(it) else it }) }

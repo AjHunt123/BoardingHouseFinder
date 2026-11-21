@@ -27,7 +27,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-data class RefreshResult(val ok: Boolean, val count: Int, val message: String)
+data class RefreshResult(val ok: Boolean, val count: Int, val message: String, val places: List<com.boardinghousefinder.app.data.NearbyListing> = emptyList())
 
 /**
  * Registers a geofence (ENTER only) around each approved listing that still has free rooms near the student.
@@ -128,7 +128,7 @@ object GeofenceManager {
                 .build()
             val added = withTimeoutOrNull(10_000L) { client.addGeofences(request, pendingIntent(ctx)).awaitDone() }
             if (added == null) return RefreshResult(false, 0, "Google Play services did not answer. Try again in a moment.")
-            RefreshResult(true, geofences.size, "Watching ${geofences.size} nearby boarding house(s).")
+            RefreshResult(true, geofences.size, "Watching ${geofences.size} nearby boarding house(s):", nearby.take(50))
         } catch (e: ApiException) {
             RefreshResult(false, 0, e.message ?: "Could not load nearby listings.")
         } catch (e: SecurityException) {

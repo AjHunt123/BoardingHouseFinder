@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,11 +36,12 @@ import kotlinx.coroutines.launch
 
 /** Settings card for the proximity alerts: on/off switch, permission explanation, status and a test button. */
 @Composable
-fun NearbyAlertsCard() {
+fun NearbyAlertsCard(onOpen: (String) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var enabled by remember { mutableStateOf(GeofencePrefs.enabled(context)) }
     var status by remember { mutableStateOf("") }
+    var places by remember { mutableStateOf<List<com.boardinghousefinder.app.data.NearbyListing>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var showConsent by remember { mutableStateOf(false) }
 
@@ -48,6 +50,7 @@ fun NearbyAlertsCard() {
             busy = true
             val r = GeofenceManager.refresh(context)
             status = r.message
+            places = r.places
             busy = false
         }
     }
@@ -114,11 +117,18 @@ fun NearbyAlertsCard() {
                             GeofenceManager.disable(context)
                             enabled = false
                             status = "Nearby alerts are off."
+                            places = emptyList()
                         }
                     },
                 )
             }
             if (status.isNotEmpty()) Text(status, color = if (enabled) Bhf.Green else Bhf.Muted)
+            places.forEach { p ->
+                Column(Modifier.fillMaxWidth().clickable { onOpen(p.id) }.padding(vertical = 6.dp)) {
+                    Text("📍 ${p.name}", style = MaterialTheme.typography.bodyMedium, color = Bhf.Blue)
+                    Text("${distance(p.distanceM)} away · alert within ${p.geofenceRadiusM} m", color = Bhf.Muted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
             if (enabled) {
                 if (Build.VERSION.SDK_INT >= 29 && !GeofenceManager.hasBackgroundPermission(context)) {
                     Text("Alerts only work while the app is open. Allow location \"all the time\" in the phone's app settings for background alerts.", color = Bhf.Amber, style = MaterialTheme.typography.bodySmall)
