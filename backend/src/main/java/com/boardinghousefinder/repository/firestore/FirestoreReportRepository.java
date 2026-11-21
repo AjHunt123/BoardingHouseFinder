@@ -29,7 +29,7 @@ public class FirestoreReportRepository implements ReportRepository {
     @Override
     public Report save(Report r) {
         DocumentReference ref = r.getId() == null
-                ? firestore.collection(COLLECTION).document()
+                ? firestore.collection(COLLECTION).document(DocumentIds.next(DocumentIds.REPORT))
                 : firestore.collection(COLLECTION).document(r.getId());
         r.setId(ref.getId());
         Map<String, Object> m = new HashMap<>();

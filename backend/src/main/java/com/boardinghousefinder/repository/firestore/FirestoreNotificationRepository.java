@@ -22,7 +22,7 @@ public class FirestoreNotificationRepository implements NotificationRepository {
 
     @Override
     public void save(Notification n) {
-        DocumentReference ref = NotificationDocumentMapper.collection(firestore, n.getUserId()).document();
+        DocumentReference ref = NotificationDocumentMapper.collection(firestore, n.getUserId()).document(DocumentIds.next(DocumentIds.NOTIFICATION));
         n.setId(ref.getId());
         FirestoreFutures.await(ref.set(NotificationDocumentMapper.toMap(n)));
     }

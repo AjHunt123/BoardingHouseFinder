@@ -78,3 +78,11 @@ Geofencing logic stays in its own `geofencing` package.
 - The map (`components/ListingsMap.tsx`) uses Leaflet with OpenStreetMap tiles. The detail page draws the listing's geofence radius to explain the Android nearby alert; the actual geofence detection stays in the Android app.
 - Saving is optimistic (the heart changes at once and is undone if the API refuses). The compare selection (max 3) is kept in the browser's localStorage; the comparison itself comes from `GET /api/compare`.
 - Page tests use a small fake backend (`test/fakeServer.ts`) at the fetch level, so the real API client code is exercised.
+
+## Phase 7-8: Android app and proximity alerts
+- `mobile/android` (Kotlin, Jetpack Compose, minSdk 26). Sign-in uses the Firebase Auth REST endpoint, then every call goes to the Spring Boot API with the ID token (OkHttp). No Firebase SDK and no `google-services.json`; the config is in git-ignored `local.properties` -> `BuildConfig`.
+- Same palette and screens as the website; staff (landlord/admin) screens live in `StaffApp.kt`. The listing form picks the location on an osmdroid map and uploads photos to Cloudinary with an unsigned preset.
+- `geofence/`: `GeofenceManager` registers up to 50 ENTER geofences from `/api/listings/nearby`; `GeofenceReceiver` posts a notification only if the user is logged in, alerts are on, the listing still has free rooms and the 24 h cooldown has passed. Logout or disabling removes the fences.
+
+## Document ids
+`DocumentIds.next(prefix)` creates `prefix-yyyyMMdd-HHmmss-xxxx` (Asia/Manila) for houses, reservations, reports, verifications, notifications and campuses, so the Firestore console lists newest records last in creation order. Users keep their Firebase UID; reviews reuse the reservation id.

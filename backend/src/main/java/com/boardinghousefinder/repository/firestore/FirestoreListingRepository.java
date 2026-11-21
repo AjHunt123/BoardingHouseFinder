@@ -42,7 +42,7 @@ public class FirestoreListingRepository implements ListingRepository {
     @Override
     public BoardingHouse save(BoardingHouse h) {
         DocumentReference ref = h.getId() == null
-                ? firestore.collection(ListingDocumentMapper.COLLECTION).document()
+                ? firestore.collection(ListingDocumentMapper.COLLECTION).document(DocumentIds.next(DocumentIds.HOUSE))
                 : firestore.collection(ListingDocumentMapper.COLLECTION).document(h.getId());
         h.setId(ref.getId());
         FirestoreFutures.await(ref.set(ListingDocumentMapper.toMap(h)));

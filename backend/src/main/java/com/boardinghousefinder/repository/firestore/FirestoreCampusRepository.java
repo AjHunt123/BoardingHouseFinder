@@ -38,7 +38,7 @@ public class FirestoreCampusRepository implements CampusRepository {
     @Override
     public Campus save(Campus campus) {
         DocumentReference ref = campus.getId() == null
-                ? firestore.collection(COLLECTION).document()
+                ? firestore.collection(COLLECTION).document(DocumentIds.next(DocumentIds.CAMPUS))
                 : firestore.collection(COLLECTION).document(campus.getId());
         campus.setId(ref.getId());
         Map<String, Object> map = new HashMap<>();

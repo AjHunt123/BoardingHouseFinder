@@ -53,7 +53,7 @@ final class FirestoreDataTransaction implements DataTransaction {
 
     @Override
     public String newReservationId() {
-        return firestore.collection(ReservationDocumentMapper.COLLECTION).document().getId();
+        return firestore.collection(ReservationDocumentMapper.COLLECTION).document(DocumentIds.next(DocumentIds.RESERVATION)).getId();
     }
 
     @Override
@@ -83,7 +83,7 @@ final class FirestoreDataTransaction implements DataTransaction {
 
     @Override
     public void addNotification(Notification n) {
-        DocumentReference ref = NotificationDocumentMapper.collection(firestore, n.getUserId()).document();
+        DocumentReference ref = NotificationDocumentMapper.collection(firestore, n.getUserId()).document(DocumentIds.next(DocumentIds.NOTIFICATION));
         n.setId(ref.getId());
         tx.set(ref, NotificationDocumentMapper.toMap(n));
     }

@@ -27,7 +27,7 @@ public class FirestoreLandlordVerificationRepository implements LandlordVerifica
     @Override
     public LandlordVerification save(LandlordVerification v) {
         DocumentReference ref = v.getId() == null
-                ? firestore.collection(COLLECTION).document()
+                ? firestore.collection(COLLECTION).document(DocumentIds.next(DocumentIds.VERIFICATION))
                 : firestore.collection(COLLECTION).document(v.getId());
         v.setId(ref.getId());
         Map<String, Object> m = new HashMap<>();

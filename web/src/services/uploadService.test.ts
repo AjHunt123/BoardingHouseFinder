@@ -20,6 +20,9 @@ describe('validateImage', () => {
 
 describe('uploadImage', () => {
   it('is not configured without the env values', () => {
+    // A developer's real web/.env.local must not change this test.
+    vi.stubEnv('VITE_CLOUDINARY_CLOUD_NAME', '');
+    vi.stubEnv('VITE_CLOUDINARY_UPLOAD_PRESET', '');
     expect(isUploadConfigured()).toBe(false);
   });
 

@@ -10,7 +10,12 @@ web/dist/
 # Android
 mobile/**/build/
 mobile/.gradle/
-mobile/local.properties
+**/.gradle/
+.idea/
+*.zip
+**/local.properties
+*.jks
+*.keystore
 mobile/**/google-services.json
 # SECRETS - never commit
 .env
