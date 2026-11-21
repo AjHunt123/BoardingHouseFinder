@@ -92,7 +92,7 @@ private fun StudentApp(auth: AuthViewModel) {
                             1 -> MapScreen(onOpen = { nav.navigate("listing/$it") })
                             2 -> SavedScreen(saved, onOpen = { nav.navigate("listing/$it") })
                             3 -> ReservationsScreen(reservations)
-                            else -> user?.let { AccountScreen(it, onLogout = { auth.logout() }) }
+                            else -> user?.let { AccountScreen(it, onLogout = { auth.logout() }, onOpenListing = { id -> nav.navigate("listing/$id") }) }
                         }
                     }
                 }

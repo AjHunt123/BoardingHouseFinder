@@ -130,10 +130,20 @@ private fun ReserveForm(state: DetailState, l: ListingDetail, vm: DetailViewMode
             Text("${r.label} – ${peso(r.monthlyPrice)}")
         }
     }
-    OutlinedTextField(
-        value = moveIn, onValueChange = { moveIn = it }, label = { Text("Move-in date (YYYY-MM-DD)") }, singleLine = true,
+    val context = androidx.compose.ui.platform.LocalContext.current
+    OutlinedButton(
+        onClick = {
+            val now = java.util.Calendar.getInstance()
+            val dialog = android.app.DatePickerDialog(
+                context,
+                { _, year, month, day -> moveIn = String.format(java.util.Locale.US, "%04d-%02d-%02d", year, month + 1, day) },
+                now.get(java.util.Calendar.YEAR), now.get(java.util.Calendar.MONTH), now.get(java.util.Calendar.DAY_OF_MONTH),
+            )
+            dialog.datePicker.minDate = System.currentTimeMillis() - 1000L
+            dialog.show()
+        },
         modifier = Modifier.fillMaxWidth(),
-    )
+    ) { Text(if (moveIn.isEmpty()) "📅 Pick move-in date" else "📅 Move-in date: $moveIn") }
     OutlinedTextField(
         value = message, onValueChange = { message = it }, label = { Text("Message to landlord (optional)") },
         modifier = Modifier.fillMaxWidth(),

@@ -92,7 +92,7 @@ fun ReservationsScreen(vm: ReservationsViewModel) {
 }
 
 @Composable
-fun AccountScreen(user: UserProfile, onLogout: () -> Unit) {
+fun AccountScreen(user: UserProfile, onLogout: () -> Unit, onOpenListing: (String) -> Unit = {}) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -105,6 +105,6 @@ fun AccountScreen(user: UserProfile, onLogout: () -> Unit) {
                 OutlinedButton(onClick = onLogout, modifier = Modifier.padding(top = 8.dp)) { Text("Log out") }
             }
         }
-        if (user.role == "STUDENT") NearbyAlertsCard()
+        if (user.role == "STUDENT") NearbyAlertsCard(onOpen = onOpenListing)
     }
 }

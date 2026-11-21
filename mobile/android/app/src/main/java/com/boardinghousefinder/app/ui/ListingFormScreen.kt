@@ -143,6 +143,16 @@ fun ListingFormScreen(target: String, onClose: () -> Unit) {
                     Button(onClick = { photoPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !s.uploading && s.photos.size < 10, modifier = Modifier.fillMaxWidth()) {
                         Text(if (s.uploading) "Uploading..." else "📷 Add photos")
                     }
+                    var link by rememberSaveable { mutableStateOf("") }
+                    OutlinedTextField(
+                        value = link, onValueChange = { link = it }, label = { Text("Or paste an image link (https://...)") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedButton(
+                        onClick = { vm.addPhotoLink(link); if (link.trim().startsWith("https://")) link = "" },
+                        enabled = link.isNotBlank() && s.photos.size < 10,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Add link") }
                 }
             }
 
