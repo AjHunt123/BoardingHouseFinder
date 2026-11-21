@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Logo } from '../components/Logo';
 import { NotificationBell } from '../components/NotificationBell';
 import { useAuth } from '../hooks/useAuth';
 import { navFor, roleLabel } from '../utils/roles';
@@ -12,7 +13,7 @@ export function AppLayout() {
   return (
     <div className="app">
       <header className="topbar">
-        <span className="brand">BoardingHouse Finder</span>
+        <span className="brand"><Logo size={36} /></span>
         <nav className="nav" aria-label="Main">
           {navFor(user.role).map((item) => (
             <NavLink key={item.to} to={item.to} end className={({ isActive }) => (isActive ? 'active' : undefined)}>
