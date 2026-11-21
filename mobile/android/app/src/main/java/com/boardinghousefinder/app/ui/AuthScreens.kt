@@ -37,14 +37,23 @@ import androidx.compose.ui.unit.sp
 import com.boardinghousefinder.app.data.DemoAccount
 import com.boardinghousefinder.app.ui.theme.Bhf
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.res.painterResource
+import com.boardinghousefinder.app.R
+
 @Composable
 private fun AuthShell(content: @Composable () -> Unit) {
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("BoardingHouse Finder", color = Bhf.Blue, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp)
+        Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Image(
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = "BoardingHouse Finder Logo",
+                modifier = Modifier.height(48.dp)
+            )
             Text("Find a place to stay near your campus.", color = Bhf.Muted)
         }
         BhfCard(Modifier.fillMaxWidth()) {
