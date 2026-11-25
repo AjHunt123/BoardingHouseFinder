@@ -43,6 +43,7 @@ export function navFor(role: Role): NavItem[] {
     { to: '/admin/landlords', label: 'Landlords' },
     { to: '/admin/reports', label: 'Reports' },
     { to: '/admin/users', label: 'Users' },
+    { to: '/admin/activity', label: 'Activity' },
     { to: '/admin/reservations', label: 'Reservations' },
     notifications,
   ];

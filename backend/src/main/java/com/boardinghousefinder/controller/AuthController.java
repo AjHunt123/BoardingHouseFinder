@@ -29,4 +29,15 @@ public class AuthController {
     public UserResponse register(@Valid @RequestBody RegisterRequest request) {
         return userService.register(request);
     }
+
+    /**
+     * POST /api/auth/google/complete (signed in). Called once after the first Google sign-in, when the person
+     * chooses STUDENT or LANDLORD. Afterwards the app refreshes its token to receive the role.
+     */
+    @PostMapping(value = "/google/complete", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public UserResponse completeGoogle(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.boardinghousefinder.security.AuthenticatedUser user,
+            @Valid @RequestBody com.boardinghousefinder.dto.GoogleCompleteRequest request) {
+        return userService.completeGoogleSignIn(user, request);
+    }
 }

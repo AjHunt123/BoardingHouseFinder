@@ -41,6 +41,27 @@ class ApiClient(private val session: SessionStore) {
         storeTokens(reply.getString("idToken"), reply.getString("refreshToken"), reply.optString("expiresIn", "3600"))
     }
 
+    /**
+     * Signs in with a Google ID token obtained on the phone (Credential Manager). Firebase checks the token and
+     * creates the account on first use. Returns the Google display name and email.
+     */
+    suspend fun signInWithGoogle(googleIdToken: String): Pair<String, String> {
+        val body = JSONObject()
+            .put("postBody", "id_token=$googleIdToken&providerId=google.com")
+            .put("requestUri", "http://localhost")
+            .put("returnIdpCredential", true)
+            .put("returnSecureToken", true)
+        val url = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=${BuildConfig.FIREBASE_WEB_API_KEY}"
+        val reply = rawCall(Request.Builder().url(url).post(body.toString().toRequestBody(json)).build(), firebase = true)
+        storeTokens(reply.getString("idToken"), reply.getString("refreshToken"), reply.optString("expiresIn", "3600"))
+        return Pair(reply.optString("displayName"), reply.optString("email"))
+    }
+
+    /** Throws the current ID token away so the next call fetches a new one (it then carries the role claim). */
+    fun expireToken() {
+        session.expiresAtMs = 0L
+    }
+
     private fun storeTokens(idToken: String, refreshToken: String, expiresInSeconds: String) {
         session.idToken = idToken
         session.refreshToken = refreshToken
@@ -176,6 +197,9 @@ class ApiClient(private val session: SessionStore) {
         return when {
             code.startsWith("INVALID_LOGIN_CREDENTIALS") || code.startsWith("INVALID_PASSWORD") || code.startsWith("EMAIL_NOT_FOUND") ||
                 code.startsWith("INVALID_EMAIL") -> "Wrong email or password."
+            code.startsWith("INVALID_IDP_RESPONSE") || code.startsWith("INVALID_ID_TOKEN") ->
+                "Google sign-in was rejected. Check that the Google provider is on in Firebase and GOOGLE_WEB_CLIENT_ID is correct."
+            code.startsWith("OPERATION_NOT_ALLOWED") -> "Google sign-in is not turned on in Firebase yet."
             code.startsWith("USER_DISABLED") -> "This account is suspended or deactivated. Please contact an administrator."
             code.startsWith("TOO_MANY_ATTEMPTS") -> "Too many attempts. Please wait a minute and try again."
             code.startsWith("API_KEY") || code.contains("API key") -> "The Firebase Web API key in local.properties is not valid."

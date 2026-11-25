@@ -79,7 +79,7 @@ fun Pill(text: String, fg: Color, bg: Color, modifier: Modifier = Modifier) {
 @Composable
 fun StatusChip(status: String, modifier: Modifier = Modifier) {
     val color = when (status.uppercase()) {
-        "APPROVED", "VERIFIED", "ACTIVE", "RESOLVED", "COMPLETED" -> Bhf.Green
+        "APPROVED", "VERIFIED", "ACTIVE", "RESOLVED", "COMPLETED", "ONLINE" -> Bhf.Green
         "PENDING", "OPEN", "DRAFT" -> Bhf.Amber
         "REJECTED", "DECLINED", "CANCELLED", "SUSPENDED", "DEACTIVATED", "DISMISSED" -> Bhf.Red
         else -> Bhf.Muted

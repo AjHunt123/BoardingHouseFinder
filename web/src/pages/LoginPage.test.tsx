@@ -86,3 +86,21 @@ describe('LoginPage', () => {
     expect(screen.getByText('Student home')).toBeInTheDocument();
   });
 });
+
+describe('LoginPage with Google', () => {
+  it('starts Google sign-in from the button', async () => {
+    const auth = renderLogin();
+    await userEvent.setup().click(await screen.findByRole('button', { name: /continue with google/i }));
+    expect(auth.loginWithGoogle).toHaveBeenCalled();
+  });
+
+  it('asks a new Google user to choose Student or Landlord', async () => {
+    const auth = makeAuth(null, { pendingGoogle: { email: 'new@gmail.com', name: 'New Person' } });
+    renderLogin(auth);
+    const user = userEvent.setup();
+    expect(await screen.findByText(/new@gmail.com/)).toBeInTheDocument();
+    await user.click(screen.getByLabelText(/landlord with a boarding house/i));
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+    await waitFor(() => expect(auth.completeGoogle).toHaveBeenCalledWith('LANDLORD', 'New Person', undefined));
+  });
+});

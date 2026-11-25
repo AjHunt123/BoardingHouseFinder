@@ -39,6 +39,10 @@ class AuthViewModel : ViewModel() {
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
+    /** Set after a first Google sign-in until the person picks Student or Landlord. */
+    private val _pendingGoogle = MutableStateFlow<com.boardinghousefinder.app.data.Repository.GoogleNewcomer?>(null)
+    val pendingGoogle: StateFlow<com.boardinghousefinder.app.data.Repository.GoogleNewcomer?> = _pendingGoogle.asStateFlow()
+
     private val _demoAccounts = MutableStateFlow<List<DemoAccount>>(emptyList())
     val demoAccounts: StateFlow<List<DemoAccount>> = _demoAccounts.asStateFlow()
 
@@ -74,12 +78,55 @@ class AuthViewModel : ViewModel() {
         run { repo.register(email, password, fullName, contact, role) }
     }
 
+    /** Called with the Google ID token from Credential Manager. */
+    fun loginWithGoogle(googleIdToken: String) {
+        viewModelScope.launch {
+            _busy.value = true
+            _error.value = null
+            try {
+                val (profile, newcomer) = repo.loginWithGoogle(googleIdToken)
+                if (profile != null) {
+                    _user.value = profile
+                    repo.presence("login")
+                } else {
+                    _pendingGoogle.value = newcomer
+                }
+            } catch (e: Exception) {
+                _error.value = messageOf(e)
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
+
+    fun googleFailed(message: String) {
+        _error.value = message
+    }
+
+    fun completeGoogle(role: String, fullName: String, contact: String) {
+        if (fullName.isBlank()) {
+            _error.value = "Enter your name."
+            return
+        }
+        run { repo.completeGoogle(role, fullName, contact).also { _pendingGoogle.value = null } }
+    }
+
+    fun cancelGoogle() {
+        repo.logout()
+        _pendingGoogle.value = null
+        _error.value = null
+    }
+
+    /** One ping while the app is on screen; the server stores at most one write a minute per user. */
+    suspend fun ping() = repo.presence("ping")
+
     private fun run(block: suspend () -> UserProfile) {
         viewModelScope.launch {
             _busy.value = true
             _error.value = null
             try {
                 _user.value = block()
+                repo.presence("login")
             } catch (e: Exception) {
                 _error.value = messageOf(e)
             } finally {
@@ -94,8 +141,12 @@ class AuthViewModel : ViewModel() {
 
     fun logout() {
         com.boardinghousefinder.app.geofence.GeofenceManager.clearOnLogout(Container.appContext)
-        repo.logout()
-        _user.value = null
+        viewModelScope.launch {
+            // tell the server first, while the token is still valid (but never wait more than 3 seconds)
+            kotlinx.coroutines.withTimeoutOrNull(3000) { repo.presence("logout") }
+            repo.logout()
+            _user.value = null
+        }
     }
 }
 

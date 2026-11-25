@@ -35,6 +35,7 @@ public class SecurityConfig {
     private final JsonErrorWriter jsonErrorWriter;
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
+    private final com.boardinghousefinder.service.ActivityService activityService;
 
     @Value("${app.cors.allowed-origin-patterns}")
     private List<String> allowedOriginPatterns;
@@ -56,7 +57,8 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(new FirebaseTokenAuthenticationFilter(tokenVerifier, blockedAccounts, jsonErrorWriter),
-                        UsernamePasswordAuthenticationFilter.class);
+                        UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new ActivityLogFilter(activityService), FirebaseTokenAuthenticationFilter.class);
         return http.build();
     }
 

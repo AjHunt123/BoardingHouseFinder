@@ -76,7 +76,7 @@ fun RowsScreen(
         if (filters.isNotEmpty()) {
             LayoutRow(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 filters.forEach { (value, label) ->
-                    if (value == filter) Button(onClick = { }) { Text(label) }
+                    if (value == filter) Button(onClick = { vm.reload() }) { Text(label) } // tap again to refresh
                     else OutlinedButton(onClick = { filter = value }) { Text(label) }
                 }
             }

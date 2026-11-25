@@ -1,4 +1,4 @@
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
+import { GoogleAuthProvider, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { api } from './api';
 import { getFirebaseAuth } from './firebase';
 import type { DemoAccount, RegisterRequest, UserProfile } from '../types/api';
@@ -15,6 +15,30 @@ export async function currentToken(): Promise<string | null> {
 
 export async function signInWithPassword(email: string, password: string): Promise<void> {
   await signInWithEmailAndPassword(getFirebaseAuth(), email.trim(), password);
+}
+
+/** Opens the Google account chooser. Resolves with the Google name and email of the person who signed in. */
+export async function signInWithGoogle(): Promise<{ email: string; name: string }> {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const result = await signInWithPopup(getFirebaseAuth(), provider);
+  return { email: result.user.email ?? '', name: result.user.displayName ?? '' };
+}
+
+/** After a first Google sign-in: creates the profile with the chosen role, then refreshes the token so it carries the role. */
+export async function completeGoogleAccount(role: 'STUDENT' | 'LANDLORD', fullName: string, contactNumber?: string): Promise<UserProfile> {
+  const profile = await api.post<UserProfile>('/api/auth/google/complete', { role, fullName, contactNumber });
+  await getFirebaseAuth().currentUser?.getIdToken(true);
+  return profile;
+}
+
+/** Tells the server this person is online (used by the administrator's User activity page). Never throws. */
+export async function sendPresence(kind: 'login' | 'ping' | 'logout'): Promise<void> {
+  try {
+    await api.post(`/api/presence/${kind}`);
+  } catch {
+    /* presence is best-effort */
+  }
 }
 
 export async function signOutUser(): Promise<void> {
@@ -55,6 +79,17 @@ export function friendlyAuthError(error: unknown): string {
       return 'Wrong email or password.';
     case 'auth/user-disabled':
       return 'This account is suspended or deactivated. Please contact an administrator.';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Google sign-in was cancelled.';
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the Google sign-in window. Allow pop-ups for this site and try again.';
+    case 'auth/unauthorized-domain':
+      return 'This website address is not allowed for Google sign-in yet. Add it under Firebase > Authentication > Settings > Authorized domains.';
+    case 'auth/operation-not-allowed':
+      return 'Google sign-in is not turned on in Firebase yet (Authentication > Sign-in method > Google).';
+    case 'auth/account-exists-with-different-credential':
+      return 'An account with this email already exists. Log in with your email and password instead.';
     case 'auth/too-many-requests':
       return 'Too many attempts. Please wait a minute and try again.';
     case 'auth/network-request-failed':

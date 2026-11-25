@@ -56,6 +56,33 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public UserResponse completeGoogleSignIn(com.boardinghousefinder.security.AuthenticatedUser user,
+                                             com.boardinghousefinder.dto.GoogleCompleteRequest request) {
+        var existing = userRepository.findById(user.uid());
+        if (existing.isPresent()) { // already completed (or role claim missing): just repair the claim
+            identityService.ensureRole(user.uid(), existing.get().getRole());
+            return mapper.toResponse(existing.get());
+        }
+        if (request.role() == Role.ADMIN) {
+            throw new ForbiddenActionException("Administrator accounts cannot be created through sign-up.");
+        }
+        String email = user.email() == null ? "" : user.email().trim().toLowerCase();
+        String name = request.fullName() == null || request.fullName().isBlank()
+                ? (email.contains("@") ? email.substring(0, email.indexOf('@')) : "User")
+                : request.fullName().trim();
+        Instant now = Instant.now();
+        UserAccount account = UserAccount.builder()
+                .uid(user.uid()).email(email).fullName(name)
+                .contactNumber(blankToNull(request.contactNumber()))
+                .role(request.role()).accountStatus(AccountStatus.ACTIVE)
+                .landlordVerificationStatus(request.role() == Role.LANDLORD ? VerificationStatus.PENDING : null)
+                .createdAt(now).updatedAt(now).build();
+        userRepository.save(account);
+        identityService.ensureRole(user.uid(), request.role());
+        return mapper.toResponse(account);
+    }
+
+    @Override
     public UserResponse getProfile(String uid) {
         return mapper.toResponse(find(uid));
     }

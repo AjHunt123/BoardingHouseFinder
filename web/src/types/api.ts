@@ -261,3 +261,26 @@ export interface ReportItem {
   resolutionNote?: string;
   createdAt?: string;
 }
+
+/** A user with their online status (administrator's User activity page). */
+export interface UserPresence {
+  uid: string;
+  email: string;
+  fullName: string;
+  role: Role;
+  accountStatus: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
+  online: boolean;
+  lastSeen?: string;
+  lastLoginAt?: string;
+  lastLogoutAt?: string;
+}
+
+/** One thing a user did, e.g. "Signed in". */
+export interface ActivityItem {
+  id: string;
+  uid: string;
+  email?: string;
+  role?: Role;
+  action: string;
+  timestamp?: string;
+}

@@ -25,6 +25,40 @@ class Repository(private val api: ApiClient) {
         return login(email, password)
     }
 
+    /** What a first-time Google user still has to choose. */
+    data class GoogleNewcomer(val name: String, val email: String)
+
+    /** Returns the profile, or a GoogleNewcomer when this Google account has no profile yet (the app asks Student/Landlord). */
+    suspend fun loginWithGoogle(googleIdToken: String): Pair<UserProfile?, GoogleNewcomer?> {
+        val (name, email) = api.signInWithGoogle(googleIdToken)
+        return try {
+            Pair(me(), null)
+        } catch (e: ApiException) {
+            if (e.status == 404) {
+                Pair(null, GoogleNewcomer(name, email))
+            } else {
+                api.logout()
+                throw e
+            }
+        }
+    }
+
+    suspend fun completeGoogle(role: String, fullName: String, contact: String): UserProfile {
+        val body = JSONObject().put("role", role).put("fullName", fullName.trim())
+        if (contact.isNotBlank()) body.put("contactNumber", contact.trim())
+        api.call("POST", "/api/auth/google/complete", body = body)
+        api.expireToken() // the new token carries the role
+        return me()
+    }
+
+    /** Tells the server this person is online. Best effort: never throws. kind = login | ping | logout. */
+    suspend fun presence(kind: String) {
+        try {
+            api.call("POST", "/api/presence/$kind")
+        } catch (_: Exception) {
+        }
+    }
+
     suspend fun me(): UserProfile = UserProfile.from(api.getObject("/api/users/me"))
 
     fun logout() = api.logout()

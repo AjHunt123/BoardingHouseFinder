@@ -1,11 +1,13 @@
 package com.boardinghousefinder.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,6 +23,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,18 +34,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.boardinghousefinder.app.R
 import com.boardinghousefinder.app.data.DemoAccount
 import com.boardinghousefinder.app.ui.theme.Bhf
-
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.res.painterResource
-import com.boardinghousefinder.app.R
 
 @Composable
 private fun AuthShell(content: @Composable () -> Unit) {
@@ -48,12 +50,18 @@ private fun AuthShell(content: @Composable () -> Unit) {
         Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Image(
-                painter = painterResource(id = R.drawable.logo),
-                contentDescription = "BoardingHouse Finder Logo",
-                modifier = Modifier.height(48.dp)
-            )
+        Column(Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Image(
+                    painter = painterResource(R.drawable.bhf_logo),
+                    contentDescription = "BoardingHouse Finder logo",
+                    modifier = Modifier.size(64.dp),
+                )
+                Column {
+                    Text("BOARDING HOUSE", color = androidx.compose.ui.graphics.Color(0xFF14305F), fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                    Text("FINDER", color = androidx.compose.ui.graphics.Color(0xFF1C9AA8), fontWeight = FontWeight.Medium, fontSize = 16.sp, letterSpacing = 7.sp)
+                }
+            }
             Text("Find a place to stay near your campus.", color = Bhf.Muted)
         }
         BhfCard(Modifier.fillMaxWidth()) {
@@ -70,6 +78,14 @@ fun LoginScreen(auth: AuthViewModel, onRegister: () -> Unit) {
     val error by auth.error.collectAsState()
     val demos by auth.demoAccounts.collectAsState()
     var menuOpen by remember { mutableStateOf(false) }
+    val pending by auth.pendingGoogle.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    if (pending != null) {
+        GoogleRoleStep(auth, pending!!.name, pending!!.email)
+        return
+    }
 
     AuthShell {
         Text("Log in", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -89,6 +105,19 @@ fun LoginScreen(auth: AuthViewModel, onRegister: () -> Unit) {
         Button(onClick = { auth.login(email, password) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             Text(if (busy) "Logging in..." else "Log in", Modifier.padding(vertical = 4.dp))
         }
+        OutlinedButton(
+            onClick = {
+                scope.launch {
+                    when (val result = requestGoogleIdToken(context)) {
+                        is GoogleResult.Token -> auth.loginWithGoogle(result.idToken)
+                        is GoogleResult.Failed -> auth.googleFailed(result.message)
+                        GoogleResult.Cancelled -> Unit
+                    }
+                }
+            },
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Continue with Google", Modifier.padding(vertical = 4.dp)) }
         TextButton(onClick = { auth.clearError(); onRegister() }, modifier = Modifier.fillMaxWidth()) { Text("Create an account") }
 
         if (demos.isNotEmpty()) {
@@ -150,5 +179,37 @@ fun RegisterScreen(auth: AuthViewModel, onBack: () -> Unit) {
             Text(if (busy) "Creating..." else "Sign up", Modifier.padding(vertical = 4.dp))
         }
         TextButton(onClick = { auth.clearError(); onBack() }, modifier = Modifier.fillMaxWidth()) { Text("I already have an account") }
+    }
+}
+
+/** Step 2 of a first Google sign-in: choose Student or Landlord. */
+@Composable
+private fun GoogleRoleStep(auth: AuthViewModel, googleName: String, email: String) {
+    var name by rememberSaveable { mutableStateOf(googleName) }
+    var contact by rememberSaveable { mutableStateOf("") }
+    var role by rememberSaveable { mutableStateOf("STUDENT") }
+    val busy by auth.busy.collectAsState()
+    val error by auth.error.collectAsState()
+
+    AuthShell {
+        Text("Almost done", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("You signed in with Google as $email. Tell us what you will use BoardingHouse Finder for.", color = Bhf.Muted)
+        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Full name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            value = contact, onValueChange = { contact = it }, label = { Text("Contact number (optional)") }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth(),
+        )
+        Text("I am a", fontWeight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = role == "STUDENT", onClick = { role = "STUDENT" })
+            Text("Student")
+            RadioButton(selected = role == "LANDLORD", onClick = { role = "LANDLORD" })
+            Text("Landlord")
+        }
+        error?.let { Text(it, color = Bhf.Red) }
+        Button(onClick = { auth.completeGoogle(role, name, contact) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+            Text(if (busy) "Creating..." else "Continue", Modifier.padding(vertical = 4.dp))
+        }
+        TextButton(onClick = { auth.cancelGoogle() }, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
     }
 }

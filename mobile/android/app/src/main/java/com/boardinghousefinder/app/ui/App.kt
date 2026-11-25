@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.boardinghousefinder.app.Container
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -34,6 +35,19 @@ fun App() {
     val user by auth.user.collectAsState()
     val restoring by auth.restoring.collectAsState()
     val nav = rememberNavController()
+
+    // Presence: while someone is logged in and the app is on screen, tell the server every 2 minutes.
+    val lifecycleOwner = (androidx.compose.ui.platform.LocalContext.current as androidx.lifecycle.LifecycleOwner)
+    androidx.compose.runtime.LaunchedEffect(user?.uid) {
+        if (user != null) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                while (true) {
+                    auth.ping()
+                    kotlinx.coroutines.delay(120_000L)
+                }
+            }
+        }
+    }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when {

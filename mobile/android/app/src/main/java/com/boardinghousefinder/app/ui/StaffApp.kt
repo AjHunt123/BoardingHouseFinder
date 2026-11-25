@@ -26,7 +26,7 @@ import com.boardinghousefinder.app.Container
 import com.boardinghousefinder.app.data.UserProfile
 
 private val LANDLORD_TABS = listOf("Overview" to "📊", "Listings" to "🏠", "Requests" to "📥", "Verify" to "✅")
-private val ADMIN_TABS = listOf("Overview" to "📊", "Listings" to "🏠", "Landlords" to "✅", "Reports" to "🚩", "Users" to "👥")
+private val ADMIN_TABS = listOf("Overview" to "📊", "Listings" to "🏠", "Landlords" to "✅", "Reports" to "🚩", "Users" to "👥", "Activity" to "🟢")
 
 @Composable
 private fun Header(user: UserProfile, title: String, onLogout: () -> Unit) {
@@ -107,6 +107,11 @@ fun AdminApp(user: UserProfile, onLogout: () -> Unit) {
                         listOf("OPEN" to "Open", "RESOLVED" to "Resolved", "DISMISSED" to "Dismissed"),
                         "No reports here.",
                     ) { staff.adminReports(it) }
+                    5 -> RowsScreen(
+                        "ad-activity",
+                        listOf("ONLINE" to "Online now", "ALL" to "All users", "FEED" to "Recent activity"),
+                        "Nothing to show yet. Tap the selected button to refresh.",
+                    ) { staff.adminActivity(it) }
                     else -> RowsScreen(
                         "ad-users",
                         listOf("STUDENT" to "Students", "LANDLORD" to "Landlords"),

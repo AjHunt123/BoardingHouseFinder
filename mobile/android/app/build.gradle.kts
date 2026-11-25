@@ -31,6 +31,8 @@ android {
         // The Spring Boot API (for example https://your-codespace-8080.app.github.dev) and the Firebase Web API key.
         buildConfigField("String", "API_BASE_URL", "\"${localProp("API_BASE_URL").trimEnd('/')}\"")
         buildConfigField("String", "FIREBASE_WEB_API_KEY", "\"${localProp("FIREBASE_WEB_API_KEY")}\"")
+        // The OAuth "Web application" client ID from Google Cloud / Firebase (needed for Google sign-in).
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${localProp("GOOGLE_WEB_CLIENT_ID")}\"")
         buildConfigField("String", "CLOUDINARY_CLOUD_NAME", "\"${localProp("CLOUDINARY_CLOUD_NAME")}\"")
         buildConfigField("String", "CLOUDINARY_UPLOAD_PRESET", "\"${localProp("CLOUDINARY_UPLOAD_PRESET")}\"")
     }
@@ -68,6 +70,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.osmdroid.android)
     implementation(libs.play.services.location)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

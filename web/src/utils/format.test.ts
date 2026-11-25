@@ -21,3 +21,14 @@ describe('format helpers', () => {
     expect(amenityLabel('wifi')).toBe('Wifi');
   });
 });
+
+describe('time helpers', () => {
+  it('says how long ago something happened', async () => {
+    const { timeAgo } = await import('./format');
+    const now = Date.parse('2026-11-25T10:00:00Z');
+    expect(timeAgo('2026-11-25T09:59:40Z', now)).toBe('just now');
+    expect(timeAgo('2026-11-25T09:55:00Z', now)).toBe('5 min ago');
+    expect(timeAgo('2026-11-25T07:00:00Z', now)).toBe('3 h ago');
+    expect(timeAgo(undefined, now)).toBe('never');
+  });
+});

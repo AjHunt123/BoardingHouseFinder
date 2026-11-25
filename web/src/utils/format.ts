@@ -40,3 +40,25 @@ export function roomTypeLabel(type: string): string {
 export function roleLabelOf(role: string): string {
   return role.charAt(0) + role.slice(1).toLowerCase();
 }
+
+/** "just now", "5 min ago", "3 h ago", or the date for older times. */
+export function timeAgo(iso: string | undefined | null, now: number = Date.now()): string {
+  if (!iso) return 'never';
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return 'never';
+  const minutes = Math.floor((now - t) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return formatDate(iso);
+}
+
+/** "Nov 25, 2026, 2:05 PM" */
+export function formatDateTime(iso: string | undefined | null): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}

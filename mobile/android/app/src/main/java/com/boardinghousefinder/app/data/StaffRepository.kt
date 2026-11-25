@@ -188,6 +188,23 @@ class StaffRepository(private val api: ApiClient) {
             Row(uid, o.optString("fullName"), lines, st, actions)
         }
 
+    /** filter: ONLINE (who is online now), ALL (every user with online/offline), FEED (recent actions). */
+    suspend fun adminActivity(filter: String): List<Row> {
+        if (filter == "FEED") {
+            return list("/api/admin/activity", mapOf("limit" to "100")).mapObjects { o ->
+                Row(o.getString("id"), o.optString("action"), listOf(o.str("email") ?: o.optString("uid"), o.str("timestamp") ?: ""))
+            }
+        }
+        return list("/api/admin/presence", if (filter == "ONLINE") mapOf("onlineOnly" to "true") else emptyMap()).mapObjects { o ->
+            val online = o.optBoolean("online")
+            val role = o.optString("role").lowercase().replaceFirstChar { it.uppercase() }
+            val lines = mutableListOf(o.optString("email") + " · " + role)
+            lines += if (online) "Active now" else "Last seen: " + (o.str("lastSeen") ?: "never")
+            o.str("lastLoginAt")?.let { lines += "Last login: $it" }
+            Row(o.getString("uid"), o.optString("fullName"), lines, if (online) "ONLINE" else "OFFLINE")
+        }
+    }
+
     // ---------------------------------------------------------------- landlord listing form
 
     suspend fun amenities(): List<AmenityItem> = list("/api/amenities").mapObjects { AmenityItem(it.getString("id"), it.optString("name"), it.optString("icon")) }
