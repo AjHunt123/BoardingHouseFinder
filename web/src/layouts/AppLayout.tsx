@@ -23,9 +23,9 @@ export function AppLayout() {
         </nav>
         <div className="topbar-right">
           <NotificationBell />
-          <span className="user-chip">
+          <NavLink to="/profile" className="user-chip" title="My profile">
             {user.fullName} <span className="badge">{roleLabel(user.role)}</span>
-          </span>
+          </NavLink>
           <button
             type="button"
             className="btn btn-secondary"

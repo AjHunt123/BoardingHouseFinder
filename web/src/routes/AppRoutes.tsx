@@ -4,6 +4,7 @@ import { AppLayout } from '../layouts/AppLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { AdminHome } from '../pages/AdminHome';
 import { AdminLandlordsPage } from '../pages/admin/AdminLandlordsPage';
+import { ProfilePage } from '../pages/ProfilePage';
 import { AdminActivityPage } from '../pages/admin/AdminActivityPage';
 import { AdminListingsPage } from '../pages/admin/AdminListingsPage';
 import { AdminReportsPage } from '../pages/admin/AdminReportsPage';
@@ -60,6 +61,7 @@ export function AppRoutes() {
           <Route path="/admin/landlords" element={<RequireRole role="ADMIN"><AdminLandlordsPage /></RequireRole>} />
           <Route path="/admin/reports" element={<RequireRole role="ADMIN"><AdminReportsPage /></RequireRole>} />
           <Route path="/admin/users" element={<RequireRole role="ADMIN"><AdminUsersPage /></RequireRole>} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="/admin/activity" element={<RequireRole role="ADMIN"><AdminActivityPage /></RequireRole>} />
           <Route path="/admin/reservations" element={<RequireRole role="ADMIN"><AdminReservationsPage /></RequireRole>} />
         </Route>

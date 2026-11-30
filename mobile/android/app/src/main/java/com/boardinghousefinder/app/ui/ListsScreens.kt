@@ -92,7 +92,9 @@ fun ReservationsScreen(vm: ReservationsViewModel) {
 }
 
 @Composable
-fun AccountScreen(user: UserProfile, onLogout: () -> Unit, onOpenListing: (String) -> Unit = {}) {
+fun AccountScreen(user: UserProfile, onLogout: () -> Unit, onOpenListing: (String) -> Unit = {}, onProfileSaved: (UserProfile) -> Unit = {}) {
+    var editing by remember { mutableStateOf(false) }
+    if (editing) EditProfileDialog(user, onDismiss = { editing = false }, onSaved = onProfileSaved)
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -102,7 +104,11 @@ fun AccountScreen(user: UserProfile, onLogout: () -> Unit, onOpenListing: (Strin
                 Text(user.fullName, style = MaterialTheme.typography.titleLarge)
                 Text(user.email, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Pill(statusLabel(user.role), com.boardinghousefinder.app.ui.theme.Bhf.Blue, com.boardinghousefinder.app.ui.theme.Bhf.BlueSoft)
-                OutlinedButton(onClick = onLogout, modifier = Modifier.padding(top = 8.dp)) { Text("Log out") }
+                user.contactNumber?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    Button(onClick = { editing = true }) { Text("Edit profile") }
+                    OutlinedButton(onClick = onLogout) { Text("Log out") }
+                }
             }
         }
         if (user.role == "STUDENT") NearbyAlertsCard(onOpen = onOpenListing)
