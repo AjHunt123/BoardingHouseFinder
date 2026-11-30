@@ -58,8 +58,8 @@ fun App() {
                     composable("register") { RegisterScreen(auth, onBack = { nav.popBackStack() }) }
                 }
             }
-            user!!.role == "LANDLORD" -> LandlordApp(user!!, onLogout = { auth.logout() })
-            user!!.role == "ADMIN" -> AdminApp(user!!, onLogout = { auth.logout() })
+            user!!.role == "LANDLORD" -> LandlordApp(user!!, onLogout = { auth.logout() }, onProfileSaved = { auth.profileSaved(it) })
+            user!!.role == "ADMIN" -> AdminApp(user!!, onLogout = { auth.logout() }, onProfileSaved = { auth.profileSaved(it) })
             else -> StudentApp(auth)
         }
     }
@@ -106,7 +106,7 @@ private fun StudentApp(auth: AuthViewModel) {
                             1 -> MapScreen(onOpen = { nav.navigate("listing/$it") })
                             2 -> SavedScreen(saved, onOpen = { nav.navigate("listing/$it") })
                             3 -> ReservationsScreen(reservations)
-                            else -> user?.let { AccountScreen(it, onLogout = { auth.logout() }, onOpenListing = { id -> nav.navigate("listing/$id") }) }
+                            else -> user?.let { AccountScreen(it, onLogout = { auth.logout() }, onProfileSaved = { p -> auth.profileSaved(p) }, onOpenListing = { id -> nav.navigate("listing/$id") }) }
                         }
                     }
                 }
