@@ -29,14 +29,17 @@ private val LANDLORD_TABS = listOf("Overview" to "📊", "Listings" to "🏠", "
 private val ADMIN_TABS = listOf("Overview" to "📊", "Listings" to "🏠", "Landlords" to "✅", "Reports" to "🚩", "Users" to "👥", "Activity" to "🟢")
 
 @Composable
-private fun Header(user: UserProfile, title: String, onLogout: () -> Unit) {
+private fun Header(user: UserProfile, title: String, onLogout: () -> Unit, onProfileSaved: (UserProfile) -> Unit) {
+    var editing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (editing) EditProfileDialog(user, onDismiss = { editing = false }, onSaved = onProfileSaved)
     TopBar(subtitle = "$title · ${user.fullName}") {
+        androidx.compose.material3.TextButton(onClick = { editing = true }) { Text("Profile") }
         OutlinedButton(onClick = onLogout) { Text("Log out") }
     }
 }
 
 @Composable
-fun LandlordApp(user: UserProfile, onLogout: () -> Unit) {
+fun LandlordApp(user: UserProfile, onLogout: () -> Unit, onProfileSaved: (UserProfile) -> Unit = {}) {
     val staff = Container.staff
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var form by rememberSaveable { mutableStateOf<String?>(null) }
@@ -54,7 +57,7 @@ fun LandlordApp(user: UserProfile, onLogout: () -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            Header(user, "Landlord dashboard", onLogout)
+            Header(user, "Landlord dashboard", onLogout, onProfileSaved)
             Box(Modifier.fillMaxSize()) {
                 when (tab) {
                     0 -> RowsScreen("ll-overview", emptyList(), "No data yet.") { staff.landlordOverview() }
@@ -75,7 +78,7 @@ fun LandlordApp(user: UserProfile, onLogout: () -> Unit) {
 }
 
 @Composable
-fun AdminApp(user: UserProfile, onLogout: () -> Unit) {
+fun AdminApp(user: UserProfile, onLogout: () -> Unit, onProfileSaved: (UserProfile) -> Unit = {}) {
     val staff = Container.staff
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Scaffold(
@@ -88,7 +91,7 @@ fun AdminApp(user: UserProfile, onLogout: () -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            Header(user, "Admin dashboard", onLogout)
+            Header(user, "Admin dashboard", onLogout, onProfileSaved)
             Box(Modifier.fillMaxSize()) {
                 when (tab) {
                     0 -> RowsScreen("ad-overview", emptyList(), "No data yet.") { staff.adminOverview() }

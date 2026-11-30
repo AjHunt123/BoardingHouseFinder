@@ -99,6 +99,11 @@ class AuthViewModel : ViewModel() {
         }
     }
 
+    /** Called after the profile form saved, so every screen shows the new name. */
+    fun profileSaved(profile: UserProfile) {
+        _user.value = profile
+    }
+
     fun googleFailed(message: String) {
         _error.value = message
     }

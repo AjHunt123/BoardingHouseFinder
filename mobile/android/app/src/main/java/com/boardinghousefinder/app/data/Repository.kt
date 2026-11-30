@@ -59,6 +59,14 @@ class Repository(private val api: ApiClient) {
         }
     }
 
+    /** Saves the person's own name and contact number (PUT /api/users/me) and returns the saved profile. */
+    suspend fun updateProfile(fullName: String, contact: String): UserProfile {
+        val body = JSONObject().put("fullName", fullName.trim())
+        if (contact.isNotBlank()) body.put("contactNumber", contact.trim())
+        api.call("PUT", "/api/users/me", body = body)
+        return me()
+    }
+
     suspend fun me(): UserProfile = UserProfile.from(api.getObject("/api/users/me"))
 
     fun logout() = api.logout()
