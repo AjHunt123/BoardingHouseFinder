@@ -176,6 +176,8 @@ export interface Reservation {
   /** Only in the landlord's view. The contact number is only there once the request is approved. */
   studentName?: string;
   studentContactNumber?: string;
+  /** Only in the answer to approve/decline: did the email copy reach the external email service? */
+  emailStatus?: 'SENT' | 'FAILED' | 'SKIPPED';
 }
 
 export type ListingStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED' | 'ARCHIVED';
