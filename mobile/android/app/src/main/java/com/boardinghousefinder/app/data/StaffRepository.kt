@@ -36,11 +36,18 @@ class StaffRepository(private val api: ApiClient) {
 
     private suspend fun list(path: String, query: Map<String, String> = emptyMap()): JSONArray = JSONArray(api.call("GET", path, query))
 
-    suspend fun act(action: Action, reason: String?) {
+    /** Sends the action. Returns an extra sentence about the email copy when the server reports one (approve / decline). */
+    suspend fun act(action: Action, reason: String?): String {
         val body = JSONObject()
         action.body.forEach { (k, v) -> body.put(k, v) }
         if (action.reasonKey != null && !reason.isNullOrBlank()) body.put(action.reasonKey, reason.trim())
-        api.call("POST", action.path, body = body)
+        val reply = api.call("POST", action.path, body = body)
+        val emailStatus = try { JSONObject(reply).optString("emailStatus") } catch (e: Exception) { "" }
+        return when (emailStatus) {
+            "SENT" -> " An email was sent to the student."
+            "FAILED" -> " The email service is not responding, so no email was sent, but the student still got the in-app notification."
+            else -> ""
+        }
     }
 
     // ---------------------------------------------------------------- landlord

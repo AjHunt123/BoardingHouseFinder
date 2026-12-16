@@ -48,8 +48,8 @@ class RowsViewModel : ViewModel() {
         _state.update { it.copy(busy = true, note = null, error = null) }
         viewModelScope.launch {
             try {
-                staff.act(action, reason)
-                _state.update { it.copy(busy = false, note = "Done: ${action.label}.") }
+                val emailNote = staff.act(action, reason)
+                _state.update { it.copy(busy = false, note = "Done: ${action.label}.$emailNote") }
             } catch (e: Exception) {
                 _state.update { it.copy(busy = false, error = describe(e)) }
             }

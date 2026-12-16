@@ -3,6 +3,7 @@ package com.boardinghousefinder.service.impl;
 import com.boardinghousefinder.dto.ReservationResponse;
 import com.boardinghousefinder.exception.ConflictException;
 import com.boardinghousefinder.exception.NotFoundException;
+import com.boardinghousefinder.integration.email.EmailResult;
 import com.boardinghousefinder.mapper.ReservationMapper;
 import com.boardinghousefinder.model.BoardingHouse;
 import com.boardinghousefinder.model.Reservation;
@@ -12,6 +13,7 @@ import com.boardinghousefinder.repository.ReservationRepository;
 import com.boardinghousefinder.repository.TransactionRunner;
 import com.boardinghousefinder.service.ApprovedListingCache;
 import com.boardinghousefinder.service.LandlordReservationService;
+import com.boardinghousefinder.service.ReservationEmailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -27,13 +29,14 @@ public class LandlordReservationServiceImpl implements LandlordReservationServic
     private final ReservationRepository reservationRepository;
     private final ReservationMapper mapper;
     private final ApprovedListingCache cache;
+    private final ReservationEmailService emails;
 
     @Override
     public List<ReservationResponse> list(String landlordUid, ReservationStatus statusFilter) {
         return reservationRepository.findByLandlordId(landlordUid).stream()
                 .filter(r -> statusFilter == null || r.getStatus() == statusFilter)
                 .sorted(Comparator.comparing(Reservation::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .map(mapper::forLandlord)
+                .map(r -> mapper.forLandlord(r))
                 .toList();
     }
 
@@ -65,7 +68,10 @@ public class LandlordReservationServiceImpl implements LandlordReservationServic
             return reservation;
         });
         cache.invalidate();
-        return mapper.forLandlord(approved);
+        // The decision is already saved. The email copy goes to the external email system AFTER the
+        // transaction, so a slow or broken email service can never undo or block an approval.
+        EmailResult email = emails.notifyStudentApproved(approved);
+        return mapper.forLandlord(approved, email.status().name());
     }
 
     @Override
@@ -82,7 +88,8 @@ public class LandlordReservationServiceImpl implements LandlordReservationServic
             tx.addNotification(ReservationNotices.declined(reservation, now));
             return reservation;
         });
-        return mapper.forLandlord(declined);
+        EmailResult email = emails.notifyStudentDeclined(declined);
+        return mapper.forLandlord(declined, email.status().name());
     }
 
     @Override
