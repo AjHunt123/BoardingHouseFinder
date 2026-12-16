@@ -16,6 +16,7 @@ import com.boardinghousefinder.repository.ReservationRepository;
 import com.boardinghousefinder.repository.TransactionRunner;
 import com.boardinghousefinder.repository.UserRepository;
 import com.boardinghousefinder.service.ApprovedListingCache;
+import com.boardinghousefinder.service.ReservationEmailService;
 import com.boardinghousefinder.service.StudentReservationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,7 @@ public class StudentReservationServiceImpl implements StudentReservationService 
     private final UserRepository userRepository;
     private final ReservationMapper mapper;
     private final ApprovedListingCache cache;
+    private final ReservationEmailService emails;
 
     @Override
     public ReservationResponse request(String studentUid, ReservationRequest request) {
@@ -86,6 +88,8 @@ public class StudentReservationServiceImpl implements StudentReservationService 
             tx.addNotification(ReservationNotices.newRequest(reservation, now));
             return reservation;
         });
+        // Best effort: email the landlord after the request is saved (never throws, result not needed here).
+        emails.notifyLandlordOfRequest(created);
         return mapper.forStudent(created);
     }
 

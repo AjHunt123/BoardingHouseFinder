@@ -8,6 +8,13 @@ import { api } from '../../services/api';
 import type { Reservation } from '../../types/api';
 import { formatDate, formatPeso } from '../../utils/format';
 
+/** What to tell the landlord about the email copy (sent by the external email service after the decision is saved). */
+export function emailNotice(status?: Reservation['emailStatus']): string {
+  if (status === 'SENT') return ' An email was sent to the student.';
+  if (status === 'FAILED') return ' The email service is not responding, so no email was sent, but the student still got the in-app notification.';
+  return '';
+}
+
 const FILTERS = [
   { value: 'PENDING', label: 'Waiting for you' },
   { value: 'APPROVED', label: 'Approved' },
@@ -31,10 +38,11 @@ export function LandlordReservationsPage() {
     setSuccess(null);
     setBusyId(r.id);
     try {
-      await api.post(`/api/landlord/reservations/${r.id}/${action}`, body);
+      const result = await api.post<Reservation>(`/api/landlord/reservations/${r.id}/${action}`, body);
       const who = r.studentName ?? 'the student';
       setSuccess(
-        action === 'approve' ? `Approved ${who}. One slot of ${r.roomLabel} is now taken.` : action === 'decline' ? `Declined ${who}.` : `Marked ${who}'s stay as completed. The slot is free again.`,
+        (action === 'approve' ? `Approved ${who}. One slot of ${r.roomLabel} is now taken.` : action === 'decline' ? `Declined ${who}.` : `Marked ${who}'s stay as completed. The slot is free again.`) +
+          emailNotice(result?.emailStatus),
       );
       setDeclining(null);
       setNote('');

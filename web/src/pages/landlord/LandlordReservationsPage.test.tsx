@@ -14,8 +14,8 @@ const approved: Reservation = { ...pending, id: 'res-2', status: 'APPROVED', stu
 
 afterEach(() => vi.restoreAllMocks());
 
-function renderPage(list: Reservation[]) {
-  const calls = fakeServer(route('GET', '/api/landlord/reservations', { body: list }), route('POST', /\/(approve|decline|complete)$/, { body: {} }));
+function renderPage(list: Reservation[], postBody: unknown = {}) {
+  const calls = fakeServer(route('GET', '/api/landlord/reservations', { body: list }), route('POST', /\/(approve|decline|complete)$/, { body: postBody }));
   render(
     <MemoryRouter>
       <LandlordReservationsPage />
@@ -38,6 +38,21 @@ describe('LandlordReservationsPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Approve' }));
     expect(calls.some((c) => c.method === 'POST' && c.path === '/api/landlord/reservations/res-1/approve')).toBe(true);
     expect(await screen.findByText(/Approved Maria Santos/)).toBeInTheDocument();
+  });
+
+  it('tells the landlord the email was sent', async () => {
+    const user = userEvent.setup();
+    renderPage([pending], { ...pending, status: 'APPROVED', emailStatus: 'SENT' });
+    await user.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText(/An email was sent to the student/)).toBeInTheDocument();
+  });
+
+  it('still approves when the email service is down and says so', async () => {
+    const user = userEvent.setup();
+    renderPage([pending], { ...pending, status: 'APPROVED', emailStatus: 'FAILED' });
+    await user.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText(/Approved Maria Santos/)).toBeInTheDocument();
+    expect(screen.getByText(/email service is not responding/i)).toBeInTheDocument();
   });
 
   it('declines with an optional note', async () => {
