@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { PasswordInput } from '../components/PasswordInput';
 import { useAuth } from '../hooks/useAuth';
 import { ApiError } from '../services/api';
 import { homePathFor } from '../utils/roles';
@@ -14,6 +15,7 @@ export function RegisterPage() {
   const [email, setEmail] = useState('');
   const [contactNumber, setContactNumber] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -25,6 +27,10 @@ export function RegisterPage() {
     setError(null);
     if (!PASSWORD_RULE.test(password)) {
       setFieldErrors({ password: 'Use 8-64 characters with at least one letter and one number.' });
+      return;
+    }
+    if (password !== confirm) {
+      setFieldErrors({ confirm: 'The two passwords do not match.' });
       return;
     }
     setFieldErrors({});
@@ -72,11 +78,8 @@ export function RegisterPage() {
           <input value={contactNumber} onChange={(e) => setContactNumber(e.target.value)} inputMode="tel" placeholder="09171234567" />
           {fieldErrors.contactNumber && <span className="field-error">{fieldErrors.contactNumber}</span>}
         </label>
-        <label>
-          Password
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
-          {fieldErrors.password && <span className="field-error">{fieldErrors.password}</span>}
-        </label>
+        <PasswordInput label="Password" value={password} onChange={setPassword} autoComplete="new-password" error={fieldErrors.password} />
+        <PasswordInput label="Confirm password" value={confirm} onChange={setConfirm} autoComplete="new-password" error={fieldErrors.confirm} />
         <button type="submit" className="btn" disabled={busy}>
           {busy ? 'Creating account...' : 'Create account'}
         </button>
