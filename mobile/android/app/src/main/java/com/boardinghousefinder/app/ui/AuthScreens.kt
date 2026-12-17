@@ -38,6 +38,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boardinghousefinder.app.R
@@ -96,11 +97,7 @@ fun LoginScreen(auth: AuthViewModel, onRegister: () -> Unit) {
             value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
-            value = password, onValueChange = { password = it }, label = { Text("Password") }, singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
-        )
+        PasswordField("Password", password, { password = it })
         error?.let { Text(it, color = Bhf.Red) }
         Button(onClick = { auth.login(email, password) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             Text(if (busy) "Logging in..." else "Log in", Modifier.padding(vertical = 4.dp))
@@ -147,6 +144,8 @@ fun RegisterScreen(auth: AuthViewModel, onBack: () -> Unit) {
     var email by rememberSaveable { mutableStateOf("") }
     var contact by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var confirm by rememberSaveable { mutableStateOf("") }
+    var mismatch by rememberSaveable { mutableStateOf(false) }
     var role by rememberSaveable { mutableStateOf("STUDENT") }
     val busy by auth.busy.collectAsState()
     val error by auth.error.collectAsState()
@@ -162,11 +161,8 @@ fun RegisterScreen(auth: AuthViewModel, onBack: () -> Unit) {
             value = contact, onValueChange = { contact = it }, label = { Text("Contact number (optional)") }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
-            value = password, onValueChange = { password = it }, label = { Text("Password (min. 8 characters)") }, singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
-        )
+        PasswordField("Password (min. 8 characters)", password, { password = it })
+        PasswordField("Confirm password", confirm, { confirm = it })
         Text("I am a", fontWeight = FontWeight.SemiBold)
         Row(verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = role == "STUDENT", onClick = { role = "STUDENT" })
@@ -174,8 +170,9 @@ fun RegisterScreen(auth: AuthViewModel, onBack: () -> Unit) {
             RadioButton(selected = role == "LANDLORD", onClick = { role = "LANDLORD" })
             Text("Landlord")
         }
+        if (mismatch) Text("The two passwords do not match.", color = Bhf.Red)
         error?.let { Text(it, color = Bhf.Red) }
-        Button(onClick = { auth.register(email, password, name, contact, role) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { if (password != confirm) mismatch = true else { mismatch = false; auth.register(email, password, name, contact, role) } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             Text(if (busy) "Creating..." else "Sign up", Modifier.padding(vertical = 4.dp))
         }
         TextButton(onClick = { auth.clearError(); onBack() }, modifier = Modifier.fillMaxWidth()) { Text("I already have an account") }
@@ -212,4 +209,18 @@ private fun GoogleRoleStep(auth: AuthViewModel, googleName: String, email: Strin
         }
         TextButton(onClick = { auth.cancelGoogle() }, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
     }
+}
+
+
+/** A password box with a Show / Hide button so the person can check what they typed. */
+@Composable
+fun PasswordField(label: String, value: String, onChange: (String) -> Unit) {
+    var visible by rememberSaveable { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        trailingIcon = { TextButton(onClick = { visible = !visible }) { Text(if (visible) "Hide" else "Show") } },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }

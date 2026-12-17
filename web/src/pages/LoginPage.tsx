@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { DemoAccountPicker } from '../components/DemoAccountPicker';
+import { PasswordInput } from '../components/PasswordInput';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { useAuth } from '../hooks/useAuth';
 import { loadDemoAccounts } from '../services/authService';
@@ -129,16 +130,7 @@ export function LoginPage() {
           Email
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
         </label>
-        <label>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
-        </label>
+        <PasswordInput label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
         <button type="submit" className="btn" disabled={busy}>
           {busy ? 'Logging in...' : 'Log in'}
         </button>

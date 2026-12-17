@@ -103,4 +103,13 @@ describe('LoginPage with Google', () => {
     await user.click(screen.getByRole('button', { name: /continue/i }));
     await waitFor(() => expect(auth.completeGoogle).toHaveBeenCalledWith('LANDLORD', 'New Person', undefined));
   });
+
+  it('shows and hides the password with the Show button', async () => {
+    const user = userEvent.setup();
+    renderLogin(makeAuth(null));
+    const box = screen.getByLabelText('Password');
+    expect(box).toHaveAttribute('type', 'password');
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(box).toHaveAttribute('type', 'text');
+  });
 });
