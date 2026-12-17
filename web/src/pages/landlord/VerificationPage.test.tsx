@@ -7,6 +7,12 @@ import { makeAuth, makeUser } from '../../test/fakeAuth';
 import { fakeServer, route } from '../../test/fakeServer';
 import { VerificationPage } from './VerificationPage';
 
+vi.mock('../../services/uploadService', () => ({
+  isUploadConfigured: () => true,
+  validateImage: () => null,
+  uploadImage: vi.fn(async () => 'https://res.test/id.jpg'),
+}));
+
 afterEach(() => vi.restoreAllMocks());
 
 function renderPage(status: 'PENDING' | 'VERIFIED' | 'REJECTED', latest: { status?: number; body?: unknown }) {
@@ -23,22 +29,23 @@ function renderPage(status: 'PENDING' | 'VERIFIED' | 'REJECTED', latest: { statu
 }
 
 describe('VerificationPage', () => {
-  it('shows the form when nothing was sent yet (404) and sends the links', async () => {
+  it('shows the form when nothing was sent yet (404) and sends the uploaded picture', async () => {
     const user = userEvent.setup();
     const { calls, auth } = renderPage('PENDING', { status: 404, body: { status: 404, message: 'none' } });
-    await user.type(await screen.findByLabelText(/link to your id photo/i), 'https://drive.test/id.jpg');
+    await user.upload(await screen.findByLabelText('Choose ID photo'), new File(['x'], 'id.jpg', { type: 'image/jpeg' }));
+    await screen.findByRole('img', { name: 'ID photo' });
     await user.click(screen.getByRole('button', { name: /send for verification/i }));
-    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ idDocumentUrl: 'https://drive.test/id.jpg' });
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ idDocumentUrl: 'https://res.test/id.jpg' });
     expect(auth.refreshProfile).toHaveBeenCalled();
     expect(await screen.findByText(/documents were sent/i)).toBeInTheDocument();
   });
 
-  it('refuses a link that is not https', async () => {
+  it('asks for the ID picture before sending', async () => {
     const user = userEvent.setup();
     const { calls } = renderPage('PENDING', { status: 404, body: { status: 404, message: 'none' } });
-    await user.type(await screen.findByLabelText(/link to your id photo/i), 'http://insecure.test/id.jpg');
+    await screen.findByLabelText('Choose ID photo');
     await user.click(screen.getByRole('button', { name: /send for verification/i }));
-    expect(await screen.findByText(/must start with https/i)).toBeInTheDocument();
+    expect(await screen.findByText(/add a picture of your id/i)).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
 

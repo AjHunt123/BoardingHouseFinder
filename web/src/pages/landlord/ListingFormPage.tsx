@@ -8,9 +8,11 @@ import { RoomsEditor } from '../../components/RoomsEditor';
 import { Spinner } from '../../components/Spinner';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useApi } from '../../hooks/useApi';
+import { useAuth } from '../../hooks/useAuth';
 import { useReferenceData } from '../../hooks/useReferenceData';
 import { ApiError, api } from '../../services/api';
 import type { ListingDetail, ListingFormBody } from '../../types/api';
+import { submitBlocker } from './MyListingsPage';
 
 interface FormState {
   name: string;
@@ -89,6 +91,8 @@ export function ListingFormPage() {
   const navigate = useNavigate();
   const isNew = !id;
   const { amenities } = useReferenceData();
+  const { user } = useAuth();
+  const verified = user?.landlordVerificationStatus === 'VERIFIED';
   const loaded = useApi(() => (id ? api.get<ListingDetail>(`/api/landlord/listings/${id}`) : Promise.resolve(null)), [id]);
   const [listing, setListing] = useState<ListingDetail | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -143,6 +147,26 @@ export function ListingFormPage() {
         <Link to="/landlord/listings">← My listings</Link>
       </>
     );
+  }
+  const canSubmit = listing?.status === 'DRAFT' || listing?.status === 'REJECTED';
+  const unsaved = !!listing && JSON.stringify(form.photoUrls) !== JSON.stringify(listing.photos);
+  const blocker = listing ? (unsaved ? 'Click “Save changes” first so your photos are counted.' : submitBlocker(listing, verified)) : null;
+
+  async function submitForApproval() {
+    if (!listing) return;
+    setError(null);
+    setSaved(null);
+    setBusy(true);
+    try {
+      const updated = await api.postNoBody<ListingDetail>(`/api/landlord/listings/${listing.id}/submit`);
+      if (updated && typeof updated === 'object' && 'status' in updated) setListing(updated);
+      else navigate('/landlord/listings');
+      setSaved('Sent for approval. An administrator will check it.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send the listing for approval.');
+    } finally {
+      setBusy(false);
+    }
   }
   const locked = listing?.status === 'ARCHIVED' || listing?.status === 'SUSPENDED';
 
@@ -209,6 +233,11 @@ export function ListingFormPage() {
 
           <h2>Photos</h2>
           <PhotoManager urls={form.photoUrls} onChange={(photoUrls) => set({ photoUrls })} disabled={locked} />
+          {form.photoUrls.length < 3 && (
+            <p className="small field-error">
+              You have {form.photoUrls.length} photo(s). At least 3 are needed before you can submit for approval.
+            </p>
+          )}
 
           <h2>Amenities</h2>
           <div className="amenity-grid">
@@ -248,6 +277,19 @@ export function ListingFormPage() {
             setSaved(null);
           }}
         />
+      )}
+
+      {listing && canSubmit && (
+        <div className="card">
+          <h2>Send for approval</h2>
+          <p className="small muted">A listing needs a verified account, at least 3 photos and at least one room type before an administrator can check it.</p>
+          {blocker ? <InfoBanner tone="warning">To submit: {blocker}</InfoBanner> : <InfoBanner tone="success">Everything is ready. You can send this listing for approval.</InfoBanner>}
+          <div className="row-buttons">
+            <button type="button" className="btn" disabled={blocker !== null || busy} onClick={submitForApproval}>
+              Submit for approval
+            </button>
+          </div>
+        </div>
       )}
     </>
   );
