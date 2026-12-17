@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { DocumentUpload } from '../../components/DocumentUpload';
 import { ErrorBanner } from '../../components/ErrorBanner';
 import { InfoBanner } from '../../components/InfoBanner';
 import { Spinner } from '../../components/Spinner';
@@ -34,8 +35,8 @@ export function VerificationPage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    if (!HTTPS.test(idUrl.trim())) return setError('The ID link must start with https://');
-    if (ownershipUrl.trim() && !HTTPS.test(ownershipUrl.trim())) return setError('The proof-of-ownership link must start with https://');
+    if (!HTTPS.test(idUrl.trim())) return setError('Add a picture of your ID first.');
+    if (ownershipUrl.trim() && !HTTPS.test(ownershipUrl.trim())) return setError('The proof-of-ownership picture is not valid. Choose it again.');
     setBusy(true);
     try {
       await api.post('/api/landlord/verification', {
@@ -94,17 +95,11 @@ export function VerificationPage() {
         <form className="card form" onSubmit={submit} aria-label="Send verification documents">
           <h2>Send your documents</h2>
           <p className="muted small">
-            Upload a clear photo of a government ID (and, if you have one, proof that you own or manage the house) to any free image host, such as Google Drive set to “anyone with the link”, then paste the https:// links here.
+            Choose a clear picture of a government ID from your phone or computer (and, if you have one, a picture that proves you own or manage the house). Only administrators can see it.
           </p>
           <ErrorBanner message={error} />
-          <label>
-            Link to your ID photo
-            <input value={idUrl} onChange={(e) => setIdUrl(e.target.value)} placeholder="https://…" />
-          </label>
-          <label>
-            Link to proof of ownership (optional)
-            <input value={ownershipUrl} onChange={(e) => setOwnershipUrl(e.target.value)} placeholder="https://…" />
-          </label>
+          <DocumentUpload label="ID photo" url={idUrl} onChange={setIdUrl} />
+          <DocumentUpload label="Proof of ownership (optional)" url={ownershipUrl} onChange={setOwnershipUrl} />
           <label>
             Notes for the administrator (optional)
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={500} />
