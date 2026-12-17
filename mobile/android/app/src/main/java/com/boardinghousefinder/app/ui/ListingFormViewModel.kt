@@ -160,7 +160,7 @@ class ListingFormViewModel : ViewModel() {
     /** Saves the listing and its rooms. With submit = true it is also sent to the administrators for approval. */
     fun save(submit: Boolean) {
         val s = _state.value
-        val problem = validate(s)
+        val problem = validate(s) ?: if (submit) submitProblem(s) else null
         if (problem != null) {
             _state.update { it.copy(error = problem, message = null) }
             return
@@ -202,6 +202,13 @@ class ListingFormViewModel : ViewModel() {
                 _state.update { it.copy(saving = false, error = describe(e) + saved) }
             }
         }
+    }
+
+    /** Extra rules that only apply when sending the listing for approval (the server checks them too). */
+    private fun submitProblem(s: FormState): String? {
+        if (s.photos.size < 3) return "Add at least 3 photos before submitting (you have ${s.photos.size})."
+        if (s.rooms.isEmpty()) return "Add at least one room before submitting."
+        return null
     }
 
     private fun validate(s: FormState): String? {

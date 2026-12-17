@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AuthContext } from '../../context/AuthContext';
+import { makeAuth, makeUser } from '../../test/fakeAuth';
 import { fakeServer, route } from '../../test/fakeServer';
 import { amenities, campuses, landlordListing } from '../../test/fixtures';
 import { ListingFormPage, buildBody } from './ListingFormPage';
@@ -44,14 +46,21 @@ describe('buildBody', () => {
 });
 
 function renderAt(path: string, ...handlers: Parameters<typeof fakeServer>) {
+  return renderAs(true, path, ...handlers);
+}
+
+function renderAs(verified: boolean, path: string, ...handlers: Parameters<typeof fakeServer>) {
+  const account = { ...makeUser('LANDLORD'), landlordVerificationStatus: verified ? ('VERIFIED' as const) : ('PENDING' as const) };
   const calls = fakeServer(route('GET', '/api/amenities', { body: amenities }), route('GET', '/api/campuses', { body: campuses }), ...handlers);
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/landlord/listings/new" element={<ListingFormPage />} />
-        <Route path="/landlord/listings/:id" element={<ListingFormPage />} />
-      </Routes>
-    </MemoryRouter>,
+    <AuthContext.Provider value={makeAuth(account)}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/landlord/listings/new" element={<ListingFormPage />} />
+          <Route path="/landlord/listings/:id" element={<ListingFormPage />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthContext.Provider>,
   );
   return calls;
 }
@@ -107,5 +116,23 @@ describe('ListingFormPage', () => {
     renderAt('/landlord/listings/l-1', route('GET', '/api/landlord/listings/l-1', { body: landlordListing({ status: 'ARCHIVED' }) }));
     expect(await screen.findByText(/cannot be edited/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /save changes/i })).not.toBeInTheDocument();
+  });
+
+  it('shows why a draft cannot be submitted yet (fewer than 3 photos)', async () => {
+    renderAt('/landlord/listings/l-1', route('GET', '/api/landlord/listings/l-1', { body: landlordListing({ photos: ['https://x.test/1.jpg'] }) }));
+    expect(await screen.findByText(/to submit: add at least 3 photos/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /submit for approval/i })).toBeDisabled();
+  });
+
+  it('submits a ready draft from the edit page', async () => {
+    const user = userEvent.setup();
+    const calls = renderAt(
+      '/landlord/listings/l-1',
+      route('GET', '/api/landlord/listings/l-1', { body: landlordListing() }),
+      route('POST', '/api/landlord/listings/l-1/submit', { body: landlordListing({ status: 'PENDING' }) }),
+    );
+    await user.click(await screen.findByRole('button', { name: /submit for approval/i }));
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/api/landlord/listings/l-1/submit')).toBe(true);
+    expect(await screen.findByText(/sent for approval/i)).toBeInTheDocument();
   });
 });
