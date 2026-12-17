@@ -70,7 +70,7 @@ fun LandlordApp(user: UserProfile, onLogout: () -> Unit, onProfileSaved: (UserPr
                         listOf("PENDING" to "Pending", "APPROVED" to "Approved", "DECLINED" to "Declined", "COMPLETED" to "Completed"),
                         "No reservation requests here.",
                     ) { staff.landlordRequests(it) }
-                    else -> RowsScreen("ll-verify", emptyList(), "Nothing to show.") { staff.landlordVerification() }
+                    else -> VerificationScreen()
                 }
             }
         }

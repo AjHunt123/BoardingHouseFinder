@@ -124,6 +124,12 @@ fun ListingFormScreen(target: String, onClose: () -> Unit) {
             BhfCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionTitle("Photos (${s.photos.size}/10, at least 3 to submit)")
+                    if (s.photos.size < 3) {
+                        Text(
+                            "You have ${s.photos.size} photo(s). Add at least 3 to submit for approval.",
+                            color = Bhf.Red, style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     if (s.photos.isNotEmpty()) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             itemsIndexed(s.photos) { i, url ->
@@ -179,13 +185,21 @@ fun ListingFormScreen(target: String, onClose: () -> Unit) {
             Button(onClick = { vm.save(false) }, enabled = !s.saving && !s.uploading, modifier = Modifier.fillMaxWidth()) {
                 Text(if (s.saving) "Saving..." else "Save draft", Modifier.padding(vertical = 4.dp))
             }
-            OutlinedButton(onClick = { vm.save(true) }, enabled = !s.saving && !s.uploading, modifier = Modifier.fillMaxWidth()) {
-                Text("Save & submit for approval", Modifier.padding(vertical = 4.dp))
+            val canSubmit = s.status.isEmpty() || s.status == "DRAFT" || s.status == "REJECTED"
+            if (canSubmit) {
+                val missing = when {
+                    s.photos.size < 3 -> "Add at least 3 photos (you have ${s.photos.size})."
+                    s.rooms.isEmpty() -> "Add at least one room."
+                    else -> null
+                }
+                OutlinedButton(onClick = { vm.save(true) }, enabled = !s.saving && !s.uploading, modifier = Modifier.fillMaxWidth()) {
+                    Text("Save & submit for approval", Modifier.padding(vertical = 4.dp))
+                }
+                Text(
+                    if (missing != null) "To submit: $missing" else "Ready to submit. A verified landlord account is also required.",
+                    color = if (missing != null) Bhf.Red else Bhf.Muted, style = MaterialTheme.typography.bodySmall,
+                )
             }
-            Text(
-                "To submit you need at least 3 photos, 1 room, and a verified landlord account.",
-                color = Bhf.Muted, style = MaterialTheme.typography.bodySmall,
-            )
             Box(Modifier.height(16.dp))
         }
     }

@@ -99,16 +99,24 @@ class StaffRepository(private val api: ApiClient) {
         val o = try {
             api.getObject("/api/landlord/verification")
         } catch (e: ApiException) {
-            if (e.status == 404) return listOf(Row("none", "Not submitted yet", listOf("Submit your ID and ownership documents on the website. An administrator will review them."), "NONE"))
+            if (e.status == 404) return listOf(Row("none", "Not submitted yet", listOf("Send a picture of your ID below. An administrator will review it."), "NONE"))
             throw e
         }
         val lines = mutableListOf<String>()
         o.str("remarks")?.let { lines += "Admin remarks: $it" }
         o.str("notes")?.let { lines += "Your notes: $it" }
-        if (o.optString("status") == "REJECTED") lines += "Fix the documents on the website and submit again."
+        if (o.optString("status") == "REJECTED") lines += "Send new pictures below."
         if (o.optString("status") == "PENDING") lines += "Waiting for an administrator."
         if (o.optString("status") == "VERIFIED") lines += "You can submit listings for approval."
         return listOf(Row("v", "Verification", lines, o.optString("status")))
+    }
+
+    /** Sends the landlord's ID (and optional proof of ownership) pictures for an administrator to review. */
+    suspend fun submitVerification(idUrl: String, ownershipUrl: String?, notes: String?) {
+        val body = JSONObject().put("idDocumentUrl", idUrl)
+        if (!ownershipUrl.isNullOrBlank()) body.put("ownershipDocumentUrl", ownershipUrl)
+        if (!notes.isNullOrBlank()) body.put("notes", notes.trim())
+        api.call("POST", "/api/landlord/verification", body = body)
     }
 
     // ---------------------------------------------------------------- admin
